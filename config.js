@@ -5,7 +5,7 @@ window.EQPT_CONFIG = {
   // เจ้าของระบบ (ต้องตรงกับอีเมลใน firestore.rules) — เห็นเมนูผู้ดูแลเสมอ
   owners: ["piyawat.tkd@gmail.com"],
   // URL ของ Apps Script ตัวส่งอีเมล (apps-script/Mailer.gs) — เว้นว่าง = ไม่ส่งอีเมล
-  mailUrl: "",
+  mailUrl: "https://script.google.com/macros/s/AKfycbyBHj1nYK0H2pT2XVZJRAWEPIxa9TjOJ0rRfrcyIDvZ3HeG6IeTPoi3pKRhNECaizL-/exec",
   firebase: {
     apiKey: "AIzaSyA78csh1VrYRLDCfZfEj8Q0Q3UivNZXS8U",
     authDomain: "dad-imboq-eqip.firebaseapp.com",
