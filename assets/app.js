@@ -149,7 +149,7 @@ async function importXlsx(file){
  if(mode==='fb'&&!user)return toast('กรุณาเข้าสู่ระบบก่อน');
  $('#xMsg').textContent='กำลังอ่านไฟล์…';
  try{
-  if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  if(!window.XLSX)await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
   const H=rows[0].map(x=>String(x).trim()),col=n=>H.indexOf(n);
   const C={no:col('รหัส'),cat:col('หมวดทรัพย์สิน'),asset:col('เลขที่ทรัพย์สิน'),name:col('ชื่อทรัพย์สิน/รุ่น'),energy:col('ประเภทพลังงาน'),qty:col('จำนวน'),status:col('สถานะ'),cond:col('สภาพ'),acq:col('วันที่ได้มา')};
@@ -217,7 +217,7 @@ function render(){
  $('#kpis').innerHTML=k.map(x=>`<div class="kpi ${x[2]}"><span class="kl">${x[0]}</span><b>${x[1]}</b><i class="meter"><s style="width:${x[3]}%"></s></i><small>${x[4]}</small></div>`).join('');
  $('#sampleNote').style.display=S.sample?'':'none';
  const ord=[...open].sort((a,b)=>a.due.localeCompare(b.due));
- $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${l.id}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:(()=>{const n=-lateDays(l);return n<=2?`<div style="color:var(--warn);font-size:13px;font-weight:600">${n===0?'ครบกำหนดวันนี้':'ครบกำหนดใน '+n+' วัน'}</div>`:''})()}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
+ $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${esc(l.id)}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:(()=>{const n=-lateDays(l);return n<=2?`<div style="color:var(--warn);font-size:13px;font-weight:600">${n===0?'ครบกำหนดวันนี้':'ครบกำหนดใน '+n+' วัน'}</div>`:''})()}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
  const grp=key=>{const g={};S.items.forEach(i=>{const k=i[key]||'-';g[k]=g[k]||{t:0,o:0,a:0};g[k].t+=i.qty;g[k].o+=out(i.id);g[k].a+=avail(i.id)});return Object.entries(g).sort((x,y)=>y[1].t-x[1].t).map(([k,v])=>`<div class="bar"><span>${key==='energy'?ico(k):''}${esc(k)}</span><i><s style="width:${(v.a+v.o)/v.t*100}%"></s><u style="width:${v.o/v.t*100}%"></u></i><span style="text-align:right">${v.a} / ${v.t}</span></div>`).join('')||'<p class="muted">ยังไม่มีอุปกรณ์</p>'};
  $('#stockBars').innerHTML=grp('cat');$('#energyBars').innerHTML=grp('energy');
  // borrow
@@ -228,7 +228,7 @@ function render(){
  const uniq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
  $('#depts').innerHTML=uniq(S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));$('#cats').innerHTML=uniq(S.items.map(i=>i.cat));
  // return
- $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${l.id}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
+ $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${esc(l.id)}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
  renderRecords();renderItems();renderDamaged();renderReport();
 }
 
@@ -298,7 +298,7 @@ function renderRecords(){
  const q=$('#q').value.trim().toLowerCase(),f=$('#fs').value;
  const rows=[...S.loans].reverse().filter(l=>(!f||status(l)===f)&&(!q||[l.no,l.wo,l.name,l.dept,l.purpose,...l.lines.map(x=>item(x.item).name+' '+item(x.item).asset)].join(' ').toLowerCase().includes(q)));
  $('#recCount').textContent=rows.length+' รายการ';
- $('#recList').innerHTML=rows.map(l=>`<tr><td>${esc(l.no)}${l.wo?`<div class="muted" style="font-size:12px">${esc(l.wo)}</div>`:''}${l.createdBy?`<div class="muted" style="font-size:11.5px" title="บันทึกโดย">${esc(l.createdBy)}</div>`:''}</td><td>${thD(l.date)}</td><td>${esc(l.name)}</td><td>${esc(l.dept)}</td><td>${lineTxt(l)}</td><td>${thD(l.due)}</td><td>${l.ret?thD(l.ret.date):''}</td><td>${pill(l)}</td><td><button class="btn g s" data-view="${l.id}">ดูใบยืม</button>${l.ret?'':` <button class="btn s" data-ret="${l.id}">รับคืน</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">ไม่พบรายการ</td></tr>';
+ $('#recList').innerHTML=rows.map(l=>`<tr><td>${esc(l.no)}${l.wo?`<div class="muted" style="font-size:12px">${esc(l.wo)}</div>`:''}${l.createdBy?`<div class="muted" style="font-size:11.5px" title="บันทึกโดย">${esc(l.createdBy)}</div>`:''}</td><td>${thD(l.date)}</td><td>${esc(l.name)}</td><td>${esc(l.dept)}</td><td>${lineTxt(l)}</td><td>${thD(l.due)}</td><td>${l.ret?thD(l.ret.date):''}</td><td>${pill(l)}</td><td><button class="btn g s" data-view="${esc(l.id)}">ดูใบยืม</button>${l.ret?'':` <button class="btn s" data-ret="${esc(l.id)}">รับคืน</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">ไม่พบรายการ</td></tr>';
 }
 let iLim=60;
 function renderItems(){
@@ -430,7 +430,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+PCSS+'</style>');
 function paperHTML(l){
  const f=(v,c)=>`<span class="f${c?' c':''}">${esc(v)}</span>`;
  const [n1,n2]=l.no.split('/');
- const it=i=>{const x=l.lines[i];if(!x)return i===l.lines.length&&l.due?'กำหนดส่งคืนภายในวันที่ '+thLong(l.due):'';const t=item(x.item);return `${t.name}  เลขที่ทรัพย์สิน ${t.asset}  จำนวน ${x.qty}${x.note?' – '+x.note:''}`};
+ const it=i=>{const x=l.lines[i];if(!x)return i===l.lines.length&&l.due?'กำหนดส่งคืนภายในวันที่ '+thLong(l.due):'';const t=item(x.item);return `${t.name}  เลขที่ทรัพย์สิน ${t.asset}  จำนวน ${esc(x.qty)}${x.note?' – '+x.note:''}`};
  const r=l.ret||{},cond={dmg:'ชำรุด',lost:'สูญหาย'};
  const bad=l.ret?l.lines.filter(x=>cond[x.cond]).map(x=>item(x.item).name+' '+cond[x.cond]+(x.detail?' ('+x.detail+')':'')):[];
  const nt=[...bad,r.note].filter(Boolean).join(' · ');
@@ -511,7 +511,7 @@ const tick=()=>{const d=new Date();$('#clock').textContent=d.toLocaleDateString(
 resetBorrow();route();render();
 $('#loadOld').addEventListener('click',loadOld);
 $('#gIn').addEventListener('click',async()=>{const {AU,auth}=fb;const p=new AU.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await AU.signInWithPopup(auth,p)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')AU.signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('เข้าสู่ระบบไม่สำเร็จ: '+e.code)}});
-const signOutFn=()=>fb&&fb.AU.signOut(fb.auth);$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
+const signOutFn=async()=>{if(!fb)return;try{await fb.AU.signOut(fb.auth)}catch(e){}try{await fb.FS.terminate(fb.db);await fb.FS.clearIndexedDbPersistence(fb.db)}catch(e){}try{localStorage.removeItem(LSK)}catch(e){}location.reload()};$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
 $('#xlsx').addEventListener('change',e=>{const f=e.target.files[0];if(f)importXlsx(f);e.target.value=''});
 $('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('รูปแบบอีเมลไม่ถูกต้อง');return}
  if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked;$('#accEmail').value='';setRole(em,r,`เพิ่ม ${em} เป็น${ROLE_TH[r]}`).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});

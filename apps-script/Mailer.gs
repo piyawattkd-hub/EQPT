@@ -62,6 +62,10 @@ function request_(caller) {
   const props = PropertiesService.getScriptProperties();
   const key = 'req:' + caller.email + ':' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
   if (props.getProperty(key)) return { ok: true, skipped: 'already notified today' };
+  const ck = 'reqcount:' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
+  const n = Number(props.getProperty(ck) || 0);
+  if (n >= 20) return { ok: true, skipped: 'daily cap reached' };   // กันถูกใช้ส่งเมลรัว ๆ จนโควตาหมด
+  props.setProperty(ck, String(n + 1));
   props.setProperty(key, '1');
   const when = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/') + (Number(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy')) + 543) + Utilities.formatDate(new Date(), 'Asia/Bangkok', ' HH:mm');
   const subject = '[' + CFG.systemName + '] มีผู้ขอเข้าใช้งานระบบ: ' + caller.email;

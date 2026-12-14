@@ -224,3 +224,5 @@ ${css}
 @media (max-width:600px) and (min-width:0){ .gbox{padding:24px 18px} }
 
 .dh .btn.g{color:#fff;border-color:#ffffff55}.dh .btn.g:hover{background:#ffffff14}
+
+.gbox .pv{font-size:12.5px;line-height:1.5;color:#8796ab;margin-top:6px;text-align:left}
