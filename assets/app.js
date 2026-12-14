@@ -11,9 +11,8 @@ const thLong=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return ne
 const be=s=>Number(s.slice(0,4))+543;
 const uid=()=>Math.random().toString(36).slice(2,9);
 
-const CFG=window.EQPT_CONFIG||{},LSK='eqpt-state-v1',LSA='eqpt-api-url';
-let API='';try{API=localStorage.getItem(LSA)||''}catch(e){}API=API||CFG.apiUrl||'';
-let mode='local';
+const CFG=window.EQPT_CONFIG||{},LSK='eqpt-state-v1',FB=CFG.firebase&&CFG.firebase.apiKey?CFG.firebase:null,COLS=['items','loans','dmg'];
+let mode=FB?'fb':'local',fb=null,user=null,ACC={emails:[],admins:[]},last={items:{},loans:{},dmg:{}},lastMeta='',unsubs=[];
 let S={sample:false,updated:0,version:0,seq:{},items:[],loans:[],dmg:[]};
 function normalize(){S.items=S.items||[];S.loans=S.loans||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
 normalize();
@@ -36,28 +35,77 @@ const lateDays=l=>{const [y,m,d]=l.due.split('-').map(Number),[a,b,c]=today().sp
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 
-function syncLabel(){const e=$('#sync');if(e)e.textContent=mode==='api'?'เชื่อม Google Sheets แล้ว':mode==='offline'?'เชื่อมต่อไม่ได้ — ใช้ข้อมูลในเบราว์เซอร์':'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';const s=$('#apiState');if(s)s.textContent=mode==='api'?'สถานะ: เชื่อมต่อแล้ว':'สถานะ: ยังไม่เชื่อมต่อ';const led=document.querySelector('.led');if(led)led.style.background=mode==='api'?'#3ddc84':mode==='offline'?'#ff5c4d':'#f2b705'}
+function syncLabel(){
+ const e=$('#sync');if(e)e.textContent=mode==='fb'?(user?user.email:'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';
+ const led=document.querySelector('.led');if(led)led.style.background=mode==='fb'?(user?'#3ddc84':'#ff5c4d'):'#f2b705';
+ $('#signOut').hidden=!(mode==='fb'&&user);
+ const st=$('#fbState');if(st)st.textContent=mode==='fb'?'Firebase · '+(FB.projectId||''):'โหมดสาธิต (ยังไม่ได้ตั้งค่า Firebase)';
+ $('#accBox').hidden=mode!=='fb';
+}
 function localLoad(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){return null}}
 function localSave(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
-async function api(body){const r=await fetch(API,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}:{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+const emptyState=()=>({sample:false,updated:0,seq:{},items:[],loans:[],dmg:[]});
+let rt=0;function refresh(){clearTimeout(rt);rt=setTimeout(()=>{IM=IX();render();syncLabel()},40)}
+function gate(show,msg,canOut){const g=$('#gate');g.hidden=!show;if(msg)$('#gMsg').textContent=msg;$('#gIn').hidden=!!canOut;$('#gOut').hidden=!canOut}
 async function boot(){
- $('#sync').textContent='กำลังโหลดข้อมูล…';
+ if(!FB){S=localLoad()||await (await fetch('data/demo.json',{cache:'no-store'})).json();normalize();IM=IX();render();syncLabel();return}
+ gate(true,'กำลังเชื่อมต่อฐานข้อมูล…',false);$('#gIn').hidden=true;
  try{
-  if(API){const j=await api();if(!j.ok)throw new Error(j.error||'โหลดไม่สำเร็จ');S=j.state;mode='api'}
-  else{S=localLoad()||await (await fetch('data/demo.json',{cache:'no-store'})).json();mode='local'}
- }catch(e){console.error(e);S=localLoad()||S;mode=API?'offline':'local';toast('โหลดข้อมูลไม่สำเร็จ: '+(e.message||e))}
- normalize();IM=IX();render();syncLabel();$('#apiUrl').value=API;
+  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  const [A,AU,FS]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+  const app=A.initializeApp(FB),auth=AU.getAuth(app),db=FS.getFirestore(app);fb={AU,FS,auth,db};
+  AU.getRedirectResult(auth).catch(()=>{});
+  AU.onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];S=emptyState();IM=IX();render();syncLabel();
+   if(!u){gate(true,'เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับสิทธิ์ใช้งาน',false);return}
+   gate(true,'กำลังโหลดข้อมูล…',false);$('#gIn').hidden=true;listen()});
+ }catch(e){console.error(e);gate(true,'เชื่อมต่อ Firebase ไม่สำเร็จ: '+(e.message||e),false)}
+}
+function denied(err){console.error(err);if(err&&err.code==='permission-denied')gate(true,'บัญชี '+(user&&user.email)+' ยังไม่ได้รับสิทธิ์ใช้งานระบบ กรุณาติดต่อผู้ดูแล',true);else toast('อ่านข้อมูลไม่สำเร็จ: '+(err.code||err.message))}
+function listen(){
+ const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+1)gate(false)};
+ const sorter={items:(a,b)=>(+a.no||0)-(+b.no||0),loans:(a,b)=>(a.date+a.no).localeCompare(b.date+b.no),dmg:(a,b)=>(a.date||'').localeCompare(b.date||'')};
+ COLS.forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
+ let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
+ unsubs.push(FS.onSnapshot(FS.doc(db,'config','access'),d=>{ACC=d.exists()?Object.assign({emails:[],admins:[]},d.data()):{emails:[],admins:[]};renderAccess()},()=>{}));
 }
 async function save(msg){
  S.updated=Date.now();IM=IX();render();
- if(mode!=='api'){localSave();toast(msg);return}
+ if(mode!=='fb'){localSave();toast(msg);return}
+ if(!user){toast('กรุณาเข้าสู่ระบบก่อน');return}
+ const {FS,db}=fb,ops=[];
+ for(const c of COLS){const cur={};(S[c]||[]).forEach(o=>{const s=JSON.stringify(o);cur[o.id]=1;if(last[c][o.id]!==s)ops.push([c,o.id,JSON.parse(s)])});for(const id in last[c])if(!cur[id])ops.push([c,id,null])}
+ if(JSON.stringify(S.seq||{})!==lastMeta)ops.push(['meta','state',{seq:S.seq||{}}]);
+ if(!ops.length){toast(msg);return}
  $('#sync').textContent='กำลังบันทึก…';
- try{const j=await api({action:'save',base:S.version||0,state:S});
-  if(j.conflict){S=j.state;normalize();IM=IX();render();toast('มีผู้อื่นบันทึกก่อนหน้า ระบบโหลดข้อมูลล่าสุดแล้ว กรุณาทำรายการนี้อีกครั้ง')}
-  else if(!j.ok)throw new Error(j.error||'บันทึกไม่สำเร็จ');
-  else{S.version=j.version;toast(msg)}
- }catch(e){localSave();toast('บันทึกขึ้น Google Sheets ไม่สำเร็จ ('+(e.message||e)+') — เก็บไว้ในเบราว์เซอร์ก่อน')}
+ try{for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>v?b.set(FS.doc(db,c,id),v):b.delete(FS.doc(db,c,id)));await b.commit()}toast(msg)}
+ catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message))}
  syncLabel();
+}
+/* ---------- users (config/access) ---------- */
+function renderAccess(){
+ const box=$('#accList');if(!box)return;const ad=new Set((ACC.admins||[]).map(x=>x.toLowerCase()));
+ box.innerHTML=(ACC.emails||[]).map(e=>`<div class="acc"><span class="mono">${esc(e)}</span>${ad.has(e.toLowerCase())?'<span class="pill p-open">ผู้ดูแล</span>':''}<button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
+}
+async function writeAccess(next,msg){try{await fb.FS.setDoc(fb.FS.doc(fb.db,'config','access'),next);toast(msg)}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
+/* ---------- import Excel ---------- */
+const isoAny=v=>{if(v==null||v==='')return'';if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}const s=String(v).trim().replace(/\.$/,'');let m=s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})$/);if(m){let y=+m[1];if(y>2400)y-=543;return y+'-'+pad(+m[2])+'-'+pad(+m[3])}m=s.match(/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{4})$/);if(m){let y=+m[3];if(y>2400)y-=543;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}return s};
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดตัวอ่าน Excel ไม่สำเร็จ'));document.head.appendChild(s)});
+async function importXlsx(file){
+ if(mode==='fb'&&!user)return toast('กรุณาเข้าสู่ระบบก่อน');
+ $('#xMsg').textContent='กำลังอ่านไฟล์…';
+ try{
+  if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+  const H=rows[0].map(x=>String(x).trim()),col=n=>H.indexOf(n);
+  const C={no:col('รหัส'),cat:col('หมวดทรัพย์สิน'),asset:col('เลขที่ทรัพย์สิน'),name:col('ชื่อทรัพย์สิน/รุ่น'),energy:col('ประเภทพลังงาน'),qty:col('จำนวน'),status:col('สถานะ'),cond:col('สภาพ'),acq:col('วันที่ได้มา')};
+  if(C.asset<0||C.name<0)throw new Error('ไม่พบคอลัมน์ "เลขที่ทรัพย์สิน" หรือ "ชื่อทรัพย์สิน/รุ่น" ในแถวแรก');
+  let add=0,upd=0;const g=(r,k)=>C[k]<0?'':r[C[k]];
+  rows.slice(1).forEach((r,i)=>{const a=typeof g(r,'asset')==='number'?String(Math.round(g(r,'asset'))):String(g(r,'asset')).trim();if(!a)return;const id='a'+a;
+   const d={no:g(r,'no')===''?i+1:+g(r,'no')||g(r,'no'),cat:String(g(r,'cat')).trim(),asset:a,name:String(g(r,'name')).trim(),energy:String(g(r,'energy')).trim()||'ไม่ต้องใช้พลังงาน',qty:+g(r,'qty')||1,acq:isoAny(g(r,'acq'))};
+   const ex=S.items.find(x=>x.id===id);if(ex){Object.assign(ex,d);upd++}else{S.items.push({id,...d,status:String(g(r,'status')).trim()||'พร้อมให้ยืม',cond:String(g(r,'cond')).trim()||'พร้อมใช้'});add++}});
+  $('#xMsg').textContent=`เพิ่มใหม่ ${add} · อัปเดต ${upd} รายการ`;
+  await save(`นำเข้าอุปกรณ์แล้ว — เพิ่ม ${add} อัปเดต ${upd}`);
+ }catch(e){console.error(e);$('#xMsg').textContent='นำเข้าไม่สำเร็จ: '+(e.message||e)}
 }
 function saveFile(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 
@@ -350,10 +398,15 @@ markReq(document);{const t=$('#bLines').closest('div').querySelector('.lbl');if(
 $('#fBorrow').insertAdjacentHTML('afterbegin','<p class="full reqnote">ช่องที่มีเครื่องหมาย <b>*</b> จำเป็นต้องกรอก</p>');
 const tick=()=>{const d=new Date();$('#clock').textContent=d.toLocaleDateString('th-TH-u-ca-buddhist',{day:'numeric',month:'short',year:'numeric'})+' · '+pad(d.getHours())+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 resetBorrow();route();render();
-$('#apiSave').addEventListener('click',()=>{const u=$('#apiUrl').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){toast('URL ต้องเป็นของ Apps Script และลงท้ายด้วย /exec');return}API=u;try{localStorage.setItem(LSA,u)}catch(e){}boot()});
-$('#apiClear').addEventListener('click',()=>{API='';try{localStorage.removeItem(LSA)}catch(e){}$('#apiUrl').value='';boot()});
-$('#apiSeed').addEventListener('click',async e=>{const b=e.target;if(!API){toast('ยังไม่ได้เชื่อมต่อ Google Sheets');return}if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยัน — ข้อมูลใน Sheet จะถูกแทนที่';return}
- try{const j=await api({action:'save',force:true,state:S});if(!j.ok)throw new Error(j.error);S.version=j.version;mode='api';syncLabel();toast('ส่งข้อมูลขึ้น Google Sheet แล้ว')}catch(err){toast('ส่งไม่สำเร็จ: '+(err.message||err))}delete b.dataset.sure;b.textContent='ส่งข้อมูลที่แสดงอยู่ขึ้น Google Sheet (ทับข้อมูลใน Sheet)'});
+$('#gIn').addEventListener('click',async()=>{const {AU,auth}=fb;const p=new AU.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await AU.signInWithPopup(auth,p)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')AU.signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('เข้าสู่ระบบไม่สำเร็จ: '+e.code)}});
+const signOutFn=()=>fb&&fb.AU.signOut(fb.auth);$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
+$('#xlsx').addEventListener('change',e=>{const f=e.target.files[0];if(f)importXlsx(f);e.target.value=''});
+$('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('รูปแบบอีเมลไม่ถูกต้อง');return}
+ const emails=[...new Set([...(ACC.emails||[]).map(x=>x.toLowerCase()),em])],admins=new Set((ACC.admins||[]).map(x=>x.toLowerCase()));if($('#accAdmin').checked)admins.add(em);
+ writeAccess({emails,admins:[...admins]},'เพิ่ม '+em+' แล้ว');$('#accEmail').value='';$('#accAdmin').checked=false});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel.toLowerCase();
+ if(!t.dataset.sure){t.dataset.sure=1;t.textContent='ยืนยัน?';return}
+ writeAccess({emails:(ACC.emails||[]).filter(x=>x.toLowerCase()!==em),admins:(ACC.admins||[]).filter(x=>x.toLowerCase()!==em)},'ลบ '+em+' แล้ว')});
 boot();
 
 })();

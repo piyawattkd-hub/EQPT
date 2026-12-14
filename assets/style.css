@@ -163,3 +163,11 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--sl);box-sha
 #cal .cf button{min-height:36px;padding:4px 10px;border:1px solid var(--ln);border-radius:6px;background:none;color:inherit;cursor:pointer;font-size:14px}
 '+PCSS+'
 ${css}
+
+#gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0/24px 24px,radial-gradient(80% 80% at 80% 0,#1f6feb40,transparent 60%),#0b1220;color:#e6edf6}
+#gate[hidden]{display:none}
+.gbox{width:min(420px,100%);text-align:center;background:#0e1623;border:1px solid #1d2938;border-top:4px solid #f2b705;border-radius:10px;padding:30px 26px;display:grid;gap:12px;justify-items:center}
+.gbox img{border-radius:8px;background:#fff;padding:4px}.gbox h1{color:#fff;font-size:28px}.gbox p{margin:0;color:#a9b7cc}.gbox .btn{width:100%}.gbox .btn.g{color:#e6edf6;border-color:#2f4361}
+.so{background:none;border:1px solid #ffffff33;color:#e6edf6;border-radius:6px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.so:hover{background:#ffffff14}
+.acc{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}.acc .mono{flex:1;overflow-wrap:anywhere}
+#xlsx{background:none!important;border:0!important;min-height:auto;width:auto;padding:0}

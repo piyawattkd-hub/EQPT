@@ -14,7 +14,7 @@
 <header><div class="wrap">
  <div class="top">
   <div class="brand"><img id="hlogo" src="assets/logo.png" alt="DAD" width="46" height="68"><div><span class="tag">DAD · Equipment Control</span><h1>ระบบยืม-คืนอุปกรณ์</h1></div></div>
-  <div class="stat"><span class="led"></span><span id="sync">กำลังโหลด…</span><span id="clock"></span></div>
+  <div class="stat"><span class="led"></span><span id="sync">กำลังโหลด…</span><span id="clock"></span><button id="signOut" class="so" type="button" hidden>ออกจากระบบ</button></div>
  </div>
  <nav id="nav">
   <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z"/></svg>ภาพรวม</a><a href="#borrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3H9z"/><path d="M8 4.5H5V21h14V4.5h-3"/><path d="M12 10v7M8.5 13.5h7"/></svg>ออกใบยืม</a><a href="#return"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg>รับคืน</a><a href="#records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>ทะเบียนใบยืม</a><a href="#items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M8 9V5h8v4M3 14h18M10 14v2h4v-2"/></svg>ทะเบียนอุปกรณ์</a><a href="#damaged"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>ชำรุด/รอจำหน่าย<span class="cnt" id="dmgCnt"></span></a><a href="#design"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="2.2"/><path d="M12 3v1M10.8 7.9 5.5 20M13.2 7.9 18.5 20M7.2 16h9.6"/></svg>โครงสร้างระบบ</a>
@@ -122,15 +122,21 @@
 </section>
 
 <section class="v" id="v-design">
- <div class="panel" id="apiPanel" style="margin-bottom:28px">
-  <div class="sec-h"><h2>เชื่อมต่อ Google Sheets</h2><span class="muted" id="apiState"></span></div>
-  <p class="hint" style="margin-top:0">วาง URL ของ Web App ที่ได้จาก Google Apps Script (ขั้นตอนอยู่ใน README ของ repo) URL นี้เก็บไว้เฉพาะในเบราว์เซอร์นี้ ไม่ถูกบันทึกลง GitHub ผู้ใช้แต่ละเครื่องต้องวาง URL เดียวกันหนึ่งครั้ง</p>
-  <div class="filters" style="grid-template-columns:minmax(0,1fr) auto auto;margin:0">
-   <input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
-   <button class="btn r" id="apiSave" type="button">เชื่อมต่อ</button>
-   <button class="btn g" id="apiClear" type="button">เลิกเชื่อมต่อ</button>
+ <div class="panel" id="fbPanel" style="margin-bottom:28px">
+  <div class="sec-h"><h2>ฐานข้อมูลและผู้ใช้งาน</h2><span class="muted" id="fbState"></span></div>
+  <h3 style="font-size:17px;margin:4px 0">นำเข้าอุปกรณ์จาก Excel</h3>
+  <p class="hint" style="margin:0 0 8px">ใช้ไฟล์รูปแบบเดียวกับ Import_Equipment (แถวแรกเป็นหัวคอลัมน์: รหัส · หมวดทรัพย์สิน · เลขที่ทรัพย์สิน · ชื่อทรัพย์สิน/รุ่น · ประเภทพลังงาน · จำนวน · สถานะ · สภาพ · วันที่ได้มา) อุปกรณ์ที่เลขที่ทรัพย์สินซ้ำจะถูกอัปเดตข้อมูล แต่สถานะและสภาพในระบบไม่เปลี่ยน</p>
+  <input type="file" id="xlsx" accept=".xlsx,.xls,.csv"> <span class="muted" id="xMsg"></span>
+  <div id="accBox" hidden>
+   <h3 style="font-size:17px;margin:20px 0 6px">ผู้มีสิทธิ์ใช้งาน (ล็อกอินด้วย Google)</h3>
+   <div id="accList"></div>
+   <div class="filters" style="grid-template-columns:minmax(0,1fr) auto auto;margin:10px 0 0;align-items:center">
+    <input id="accEmail" type="email" placeholder="name@example.com" autocomplete="off">
+    <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="accAdmin" style="width:20px;min-height:20px"> ผู้ดูแล</label>
+    <button class="btn r" id="accAdd" type="button">เพิ่มผู้ใช้</button>
+   </div>
+   <p class="hint" style="margin:6px 0 0">เฉพาะผู้ดูแลเท่านั้นที่เพิ่ม/ลบรายชื่อได้ (ระบบตรวจที่ฐานข้อมูล)</p>
   </div>
-  <div class="actions"><button class="btn g s" id="apiSeed" type="button">ส่งข้อมูลที่แสดงอยู่ขึ้น Google Sheet (ทับข้อมูลใน Sheet)</button></div>
  </div>
  <div class="sec-h"><h2>ขั้นตอนการทำงาน</h2></div>
  <div class="flow">
@@ -190,6 +196,14 @@
 <dialog id="dlg"><div class="dh"><b id="dTitle">ใบยืมอุปกรณ์</b><div class="actions" style="margin:0"><button class="btn r s" id="dPrint">พิมพ์</button><button class="btn g s" id="dDl">ดาวน์โหลด (.html)</button><button class="btn g s" id="dClose">ปิด</button></div></div><div class="paperwrap"><div class="paper" id="paper"></div></div></dialog>
 
 <div id="toast"></div>
+<div id="gate" hidden><div class="gbox">
+ <img src="assets/logo.png" alt="DAD" width="64">
+ <span class="tag">DAD · Equipment Control</span>
+ <h1>ระบบยืม-คืนอุปกรณ์</h1>
+ <p id="gMsg">กำลังโหลด…</p>
+ <button class="btn r" id="gIn" type="button">เข้าสู่ระบบด้วย Google</button>
+ <button class="btn g" id="gOut" type="button" hidden>ออกจากระบบ / เปลี่ยนบัญชี</button>
+</div></div>
 
 
 <script src="config.js"></script>

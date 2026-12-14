@@ -1,7 +1,6 @@
-// ตั้งค่าระบบ (ไฟล์นี้อยู่ใน GitHub สาธารณะ — อย่าใส่ข้อมูลลับ)
-// apiUrl: URL ของ Google Apps Script Web App (ลงท้าย /exec)
-//   เว้นว่างไว้ = โหมดสาธิต เก็บข้อมูลในเบราว์เซอร์
-//   แนะนำให้วาง URL ในหน้า "โครงสร้างระบบ" ของแอปแทน เพื่อไม่ให้ URL อยู่ใน repo สาธารณะ
+// ตั้งค่า Firebase (ค่าเหล่านี้เปิดเผยได้ ความปลอดภัยอยู่ที่ firestore.rules และการล็อกอิน)
+// เว้น firebase ว่างไว้ = โหมดสาธิต เก็บข้อมูลในเบราว์เซอร์
 window.EQPT_CONFIG = {
-  apiUrl: ''
+  firebase: null
+  // firebase: { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." }
 };
