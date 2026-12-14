@@ -12,6 +12,7 @@ const be=s=>Number(s.slice(0,4))+543;
 const uid=()=>Math.random().toString(36).slice(2,9);
 
 const CFG=window.EQPT_CONFIG||{},LSK='eqpt-state-v1',FB=CFG.firebase&&CFG.firebase.apiKey?CFG.firebase:null,COLS=['items','loans','dmg'];
+const OWN=(CFG.owners||[]).map(x=>String(x).toLowerCase());
 let mode=FB?'fb':'local',fb=null,user=null,ACC={emails:[],admins:[]},last={items:{},loans:{},dmg:{}},lastMeta='',unsubs=[];
 let S={sample:false,updated:0,version:0,seq:{},items:[],loans:[],dmg:[]};
 function normalize(){S.items=S.items||[];S.loans=S.loans||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
@@ -35,7 +36,9 @@ const lateDays=l=>{const [y,m,d]=l.due.split('-').map(Number),[a,b,c]=today().sp
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 
-function syncLabel(){
+function isAdm(){if(mode!=='fb')return true;if(!user||!user.email)return false;const e=user.email.toLowerCase();return OWN.includes(e)||(ACC.admins||[]).some(x=>String(x).toLowerCase()===e)}
+function applyRole(){const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
+function syncLabel(){applyRole();
  const e=$('#sync');if(e)e.textContent=mode==='fb'?(user?user.email:'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';
  const led=document.querySelector('.led');if(led)led.style.background=mode==='fb'?(user?'#3ddc84':'#ff5c4d'):'#f2b705';
  $('#signOut').hidden=!(mode==='fb'&&user);
@@ -82,7 +85,7 @@ async function save(msg){
  syncLabel();
 }
 /* ---------- users (config/access) ---------- */
-function renderAccess(){
+function renderAccess(){applyRole();
  const box=$('#accList');if(!box)return;const ad=new Set((ACC.admins||[]).map(x=>x.toLowerCase()));
  box.innerHTML=(ACC.emails||[]).map(e=>`<div class="acc"><span class="mono">${esc(e)}</span>${ad.has(e.toLowerCase())?'<span class="pill p-open">ผู้ดูแล</span>':''}<button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
 }
@@ -148,7 +151,7 @@ addEventListener('resize',closeCal);
 /* ---------- views ---------- */
 const VIEWS=['overview','borrow','return','records','items','damaged','design'];
 function route(){
- const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
+ let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if(v==='design'&&!isAdm())v='overview';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));
 }

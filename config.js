@@ -2,6 +2,8 @@
 // ค่าเหล่านี้เปิดเผยได้ตามปกติของ Firebase — ความปลอดภัยอยู่ที่ firestore.rules และการล็อกอิน Google
 // ตั้ง firebase: null เพื่อกลับไปใช้โหมดสาธิต (เก็บข้อมูลในเบราว์เซอร์)
 window.EQPT_CONFIG = {
+  // เจ้าของระบบ (ต้องตรงกับอีเมลใน firestore.rules) — เห็นเมนูผู้ดูแลเสมอ
+  owners: ["piyawat.tkd@gmail.com"],
   firebase: {
     apiKey: "AIzaSyA78csh1VrYRLDCfZfEj8Q0Q3UivNZXS8U",
     authDomain: "dad-imboq-eqip.firebaseapp.com",

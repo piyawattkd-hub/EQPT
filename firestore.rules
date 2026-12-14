@@ -11,7 +11,7 @@ service cloud.firestore {
     function isAdmin() { return isOwner() || (signedIn() && hasAccessDoc() && email() in access().admins); }
     function isUser() { return isAdmin() || (signedIn() && hasAccessDoc() && email() in access().emails); }
 
-    match /config/access { allow read: if isUser(); allow write: if isAdmin(); }
+    match /config/access { allow read, write: if isAdmin(); }
     match /items/{id} { allow read, write: if isUser(); }
     match /loans/{id} { allow read, write: if isUser(); }
     match /dmg/{id}   { allow read, write: if isUser(); }
