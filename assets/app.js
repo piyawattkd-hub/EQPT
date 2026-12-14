@@ -69,7 +69,7 @@ const loanSort=(a,b)=>(a.date+a.no).localeCompare(b.date+b.no);
 function applyLoans(){const all=Object.assign({},LSET.old,LSET.recent,LSET.open);S.loans=Object.values(all).sort(loanSort);last.loans={};for(const k in all)last.loans[k]=JSON.stringify(all[k]);refresh();updOld()}
 function updOld(){const b=$('#loadOld');if(!b)return;b.hidden=mode!=='fb'||oldLoaded;const n=$('#oldNote');if(n)n.textContent=mode==='fb'&&!oldLoaded?`แสดงใบยืมที่ยังไม่คืน และใบยืมย้อนหลัง ${RECENT_DAYS} วัน`:''}
 async function loadOld(){const {FS,db}=fb;const b=$('#loadOld');b.disabled=true;b.textContent='กำลังโหลด…';
- try{const snap=await FS.getDocs(FS.query(FS.collection(db,'loans'),FS.where('date','<',addDays(today(),-RECENT_DAYS))));LSET.old={};snap.forEach(d=>{LSET.old[d.id]=d.data()});oldLoaded=true;applyLoans();toast('โหลดใบยืมเก่าแล้ว '+snap.size+' ใบ')}
+ try{const snap=await FS.getDocs(FS.query(FS.collection(db,'loans'),FS.where('date','<',addDays(today(),-RECENT_DAYS))));LSET.old={};snap.forEach(d=>{LSET.old[d.id]=d.data()});oldLoaded=true;applyLoans();renderReport();toast('โหลดใบยืมเก่าแล้ว '+snap.size+' ใบ')}
  catch(e){toast('โหลดไม่สำเร็จ: '+(e.code||e.message))}b.disabled=false;b.textContent='โหลดใบยืมเก่ากว่า '+RECENT_DAYS+' วัน'}
 function listen(){
  const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+2)gate(false)};LSET={open:{},recent:{},old:{}};
@@ -158,7 +158,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&calT)closeCal()});
 addEventListener('resize',closeCal);
 
 /* ---------- views ---------- */
-const VIEWS=['overview','borrow','return','records','items','damaged','design'];
+const VIEWS=['overview','borrow','return','records','report','items','damaged','design'];
 function route(){
  let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if(v==='design'&&!isAdm())v='overview';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
@@ -186,9 +186,44 @@ function render(){
  $('#depts').innerHTML=uniq(S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));$('#cats').innerHTML=uniq(S.items.map(i=>i.cat));
  // return
  $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${l.id}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
- renderRecords();renderItems();renderDamaged();
+ renderRecords();renderItems();renderDamaged();renderReport();
 }
 
+/* ---------- report ---------- */
+const MS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const lastDay=(y,m)=>new Date(y,m,0).getDate();
+function rpPeriod(){const t=$('#rpType').value,Y=+$('#rpYear').value-543,s=+$('#rpSub').value;
+ if(t==='m')return {s:`${Y}-${pad(s)}-01`,e:`${Y}-${pad(s)}-${pad(lastDay(Y,s))}`,label:`ประจำเดือน${MTH[s-1]} ${Y+543}`,months:[[Y,s]]};
+ if(t==='q'){const m0=s*3-2;return {s:`${Y}-${pad(m0)}-01`,e:`${Y}-${pad(m0+2)}-${pad(lastDay(Y,m0+2))}`,label:`ประจำไตรมาส ${s}/${Y+543}`,months:[0,1,2].map(i=>[Y,m0+i])}}
+ if(t==='y')return {s:`${Y}-01-01`,e:`${Y}-12-31`,label:`ประจำปี ${Y+543}`,months:Array.from({length:12},(_,i)=>[Y,i+1])};
+ return {s:`${Y-1}-10-01`,e:`${Y}-09-30`,label:`ประจำปีงบประมาณ ${Y+543}`,months:Array.from({length:12},(_,i)=>i<3?[Y-1,i+10]:[Y,i-2])}}
+function rpFill(){const ty=$('#rpType'),yr=$('#rpYear'),sb=$('#rpSub');const now=new Date(),cy=now.getFullYear()+543;
+ if(!yr.options.length){const ys=new Set([cy,cy+1]);S.loans.forEach(l=>ys.add(be(l.date)));yr.innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option value="${y}"${y===cy?' selected':''}>${y}</option>`).join('')}
+ const t=ty.value,v=sb.value,key=t+'|'+sb.dataset.k;if(sb.dataset.t!==t){sb.dataset.t=t;sb.hidden=t==='y'||t==='f';
+  sb.innerHTML=t==='m'?MTH.map((m,i)=>`<option value="${i+1}">${m}</option>`).join(''):t==='q'?[1,2,3,4].map(q=>`<option value="${q}">ไตรมาส ${q} (${MS[q*3-3]}–${MS[q*3-1]})</option>`).join(''):'<option value="1">-</option>';
+  sb.value=String(t==='m'?now.getMonth()+1:t==='q'?Math.floor(now.getMonth()/3)+1:1)}}
+let rpRows=[];
+function renderReport(){
+ if(!$('#rpType'))return;rpFill();const P=rpPeriod(),td=today();
+ if(mode==='fb'&&!oldLoaded&&P.s<addDays(td,-RECENT_DAYS)){$('#rpNote').textContent='กำลังโหลดใบยืมเก่ากว่า '+RECENT_DAYS+' วันเพื่อทำรายงาน…';if(!rpLoading){rpLoading=true;loadOld().finally(()=>{rpLoading=false})}}else $('#rpNote').textContent='';
+ const L=S.loans.filter(l=>l.date>=P.s&&l.date<=P.e).sort(loanSort);rpRows=L;
+ const pcs=L.reduce((a,l)=>a+l.lines.reduce((b,x)=>b+x.qty,0),0),ret=L.filter(l=>l.ret),open=L.filter(l=>!l.ret),late=L.filter(l=>l.ret?l.ret.date>l.due:l.due<td);
+ const days=ret.map(l=>Math.round((new Date(l.ret.date)-new Date(l.date))/864e5)),avg=days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):'-';
+ const D=(S.dmg||[]).filter(d=>d.date>=P.s&&d.date<=P.e);
+ $('#rpH').textContent='รายงานสรุปการยืมอุปกรณ์ '+P.label;$('#rpTitle').textContent='รายงานสรุปการยืมอุปกรณ์ '+P.label;$('#rpRange').textContent=thD(P.s)+' – '+thD(P.e);
+ $('#rpKpis').innerHTML=[['ใบยืมทั้งหมด',L.length,'',`อุปกรณ์รวม ${pcs} ชิ้น`],['คืนแล้ว',ret.length,'ok',`ยืมเฉลี่ย ${avg} วัน/ใบ`],['ยังไม่คืน',open.length,'blue',`ณ วันที่ ${thD(td)}`],['คืนช้า/เกินกำหนด',late.length,late.length?'red':'',`ชำรุด/สูญหาย ${D.length} รายการ`]].map(([k,v,c,s])=>`<div class="kpi ${c}"><span class="kl">${k}</span><b>${v}</b><small>${s}</small></div>`).join('');
+ const bars=(rows,max)=>rows.map(([k,v,sub])=>`<div class="bar"><span>${k}</span><i><s style="width:${max?v/max*100:0}%"></s></i><span style="text-align:right">${v}${sub?` <small class="muted">${sub}</small>`:''}</span></div>`).join('')||'<p class="muted" style="margin:0">ไม่มีข้อมูล</p>';
+ const tr=P.months.map(([y,m])=>{const k=`${y}-${pad(m)}`,n=L.filter(l=>l.date.startsWith(k)).length;return [MS[m-1]+' '+String(y+543).slice(2),n]});
+ $('#rpTrend').innerHTML=P.months.length>1?bars(tr,Math.max(...tr.map(x=>x[1]))):(()=>{const w=[0,0,0,0,0];L.forEach(l=>{w[Math.min(4,Math.floor((+l.date.slice(8)-1)/7))]++});return bars(w.map((n,i)=>['สัปดาห์ที่ '+(i+1),n]),Math.max(...w))})();
+ const dep={};L.forEach(l=>{dep[l.dept]=(dep[l.dept]||0)+1});const dr=Object.entries(dep).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ $('#rpDept').innerHTML=bars(dr.map(([k,v])=>[esc(k),v]),dr.length?dr[0][1]:0);
+ const it={};L.forEach(l=>l.lines.forEach(x=>{const n=item(x.item).name;it[n]=(it[n]||0)+x.qty}));const tp=Object.entries(it).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ $('#rpTop').innerHTML=bars(tp.map(([k,v])=>[esc(k),v]),tp.length?tp[0][1]:0);
+ $('#rpDmg').innerHTML=D.length?'<table><tbody>'+D.map(d=>`<tr><td>${thD(d.date)}</td><td>${esc(item(d.item).name)}<div class="muted mono" style="font-size:12px">${esc(item(d.item).asset)}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${esc(d.status)}</td></tr>`).join('')+'</tbody></table>':'<p class="muted" style="margin:0">ไม่มีรายการ</p>';
+ $('#rpCount').textContent=L.length+' ใบ';
+ $('#rpList').innerHTML=L.map(l=>`<tr><td class="mono">${esc(l.no)}</td><td>${thD(l.date)}</td><td>${esc(l.name)}</td><td>${esc(l.dept)}</td><td>${l.lines.reduce((a,x)=>a+x.qty,0)}</td><td>${thD(l.due)}</td><td>${l.ret?thD(l.ret.date):''}</td><td>${pill(l)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">ไม่มีใบยืมในช่วงนี้</td></tr>';
+}
+let rpLoading=false;
 function renderDamaged(){
  const D=S.dmg||[],c=k=>D.filter(d=>d.status===k).length,pend=c('รอตัดจำหน่าย')+c('ส่งซ่อม');
  $('#dmgCnt').textContent=pend||'';
@@ -399,6 +434,11 @@ $('#clearSample').addEventListener('click',e=>{
  S.loans.forEach(l=>l.lines.forEach(x=>{const it=IM[x.item];if(it&&x.cond==='dmg')it.cond='พร้อมใช้';if(it&&x.cond==='lost')it.status='พร้อมให้ยืม'}));
  (S.dmg||[]).filter(d=>S.loans.some(l=>l.id===d.loan)).forEach(d=>{const it=IM[d.item];if(it){it.cond='พร้อมใช้';it.status='พร้อมให้ยืม'}});S.dmg=(S.dmg||[]).filter(d=>!S.loans.some(l=>l.id===d.loan));S.loans=[];S.seq={};S.sample=false;save('ล้างใบยืมตัวอย่างแล้ว');
 });
+['#rpType','#rpYear','#rpSub'].forEach(s=>$(s).addEventListener('change',renderReport));
+$('#rpPrint').addEventListener('click',()=>window.print());
+$('#rpCsv').addEventListener('click',()=>{const P=rpPeriod(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['เลขที่','วันที่ยืม','กำหนดคืน','วันที่คืน','ชื่อ-สกุล','หน่วยงาน','เลขที่ใบงานแจ้งซ่อม','วัตถุประสงค์','เลขที่ทรัพย์สิน','อุปกรณ์','จำนวน','สภาพตอนคืน','สถานะใบยืม'],...rpRows.flatMap(l=>l.lines.map(x=>[l.no,toBE(l.date),toBE(l.due),toBE(l.ret?.date),l.name,l.dept,l.wo||'',l.purpose,item(x.item).asset,item(x.item).name,x.qty,{ok:'ปกติ',dmg:'ชำรุด',lost:'สูญหาย'}[x.cond]||'',ST[status(l)][0]]))];
+ saveFile('รายงานการยืม_'+P.label.replace(/\s+/g,'_')+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')});
 $('#q').addEventListener('input',renderRecords);$('#dq').addEventListener('input',renderDamaged);$('#dsf').addEventListener('change',renderDamaged);
 $('#dCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const rows=[['วันที่แจ้ง','เลขที่ทรัพย์สิน','ชื่อทรัพย์สิน','หมวด','ประเภท','รายละเอียด','ใบยืม','ผู้ยืม','หน่วยงาน','ผู้รับคืน','สถานะ','วันที่ปิดรายการ'],...(S.dmg||[]).map(d=>{const it=item(d.item),l=S.loans.find(x=>x.id===d.loan)||{};return [toBE(d.date),it.asset,it.name,it.cat,d.type,d.detail,l.no,l.name,l.dept,d.by,d.status,toBE(d.done)]})];

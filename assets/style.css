@@ -171,3 +171,22 @@ ${css}
 .so{background:none;border:1px solid #ffffff33;color:#e6edf6;border-radius:6px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}.so:hover{background:#ffffff14}
 .acc{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}.acc .mono{flex:1;overflow-wrap:anywhere}
 #xlsx{background:none!important;border:0!important;min-height:auto;width:auto;padding:0}
+
+.rp-head{display:none;align-items:center;gap:12px;margin-bottom:12px}.rp-head img{border-radius:4px}
+#rpSub[hidden]{display:none}
+@media print{
+ @page{size:A4;margin:12mm}
+ header,#gate,#toast,dialog,.rp-ctl,.sample,#cal{display:none!important}
+ body{background:#fff!important;color:#000!important;font-size:12px}
+ main.wrap{padding:0!important;max-width:none}
+ section.v{display:none!important}#v-report{display:block!important}
+ .rp-head{display:flex!important}
+ .kpi,.panel,table{box-shadow:none!important;background:#fff!important;border-color:#bbb!important}
+ .kpi b{font-size:26px!important;color:#000!important}.kpi.red b{color:#c00!important}
+ .kpis{grid-template-columns:repeat(4,1fr)!important}
+ .grid2{grid-template-columns:1fr 1fr!important;gap:14px!important}
+ .panel::before,.panel::after,.kpi.red::after,.sec-h::after{display:none!important}
+ .pill{box-shadow:none!important}.pill::before{box-shadow:none!important}
+ .bar i::after{background:none!important}
+ tr,.panel,.kpi{break-inside:avoid}
+}
