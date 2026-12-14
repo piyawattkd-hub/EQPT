@@ -1,6 +1,13 @@
-// ตั้งค่า Firebase (ค่าเหล่านี้เปิดเผยได้ ความปลอดภัยอยู่ที่ firestore.rules และการล็อกอิน)
-// เว้น firebase ว่างไว้ = โหมดสาธิต เก็บข้อมูลในเบราว์เซอร์
+// ตั้งค่า Firebase ของโปรเจกต์ DAD-IMBOQ-EQIP
+// ค่าเหล่านี้เปิดเผยได้ตามปกติของ Firebase — ความปลอดภัยอยู่ที่ firestore.rules และการล็อกอิน Google
+// ตั้ง firebase: null เพื่อกลับไปใช้โหมดสาธิต (เก็บข้อมูลในเบราว์เซอร์)
 window.EQPT_CONFIG = {
-  firebase: null
-  // firebase: { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." }
+  firebase: {
+    apiKey: "AIzaSyA78csh1VrYRLDCfZfEj8Q0Q3UivNZXS8U",
+    authDomain: "dad-imboq-eqip.firebaseapp.com",
+    projectId: "dad-imboq-eqip",
+    storageBucket: "dad-imboq-eqip.firebasestorage.app",
+    messagingSenderId: "45108666783",
+    appId: "1:45108666783:web:4578f4d0e5eaf0773c1daa"
+  }
 };

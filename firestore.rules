@@ -1,11 +1,11 @@
 rules_version = '2';
 // กฎความปลอดภัย Firestore สำหรับระบบ EQPT
-// เปลี่ยน OWNER_EMAIL เป็นอีเมล Google ของเจ้าของโปรเจกต์ (ผู้ดูแลหลัก ใช้งานได้เสมอ)
+// เจ้าของโปรเจกต์ (ผู้ดูแลหลัก ใช้งานได้เสมอ) — ฉบับนี้ Publish ไว้ที่ Firebase Console แล้ว
 service cloud.firestore {
   match /databases/{database}/documents {
     function email() { return request.auth.token.email.lower(); }
     function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
-    function isOwner() { return signedIn() && email() == 'OWNER_EMAIL'; }
+    function isOwner() { return signedIn() && email() == 'piyawat.tkd@gmail.com'; }
     function access() { return get(/databases/$(database)/documents/config/access).data; }
     function hasAccessDoc() { return exists(/databases/$(database)/documents/config/access); }
     function isAdmin() { return isOwner() || (signedIn() && hasAccessDoc() && email() in access().admins); }
