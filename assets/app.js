@@ -69,7 +69,7 @@ async function boot(){
    gate(true,'กำลังโหลดข้อมูล…',false);$('#gIn').hidden=true;listen()});
  }catch(e){console.error(e);gate(true,'เชื่อมต่อ Firebase ไม่สำเร็จ: '+(e.message||e),false)}
 }
-function denied(err){console.error(err);if(err&&err.code==='permission-denied')gate(true,'บัญชี '+(user&&user.email)+' ยังไม่ได้รับสิทธิ์ใช้งานระบบ กรุณาติดต่อผู้ดูแล',true);else toast('อ่านข้อมูลไม่สำเร็จ: '+(err.code||err.message))}
+function denied(err){console.error(err);if(err&&err.code==='permission-denied'){gate(true,'บัญชี '+(user&&user.email)+' ยังไม่ได้รับสิทธิ์ใช้งานระบบ'+(CFG.mailUrl?' — ระบบแจ้งผู้ดูแลทางอีเมลแล้ว':' กรุณาติดต่อผู้ดูแล'),true);if(!reqSent){reqSent=true;mail('request')}}else toast('อ่านข้อมูลไม่สำเร็จ: '+(err.code||err.message))}
 const RECENT_DAYS=90;let LSET={open:{},recent:{},old:{}},oldLoaded=false;
 const loanSort=(a,b)=>(a.date+a.no).localeCompare(b.date+b.no);
 function applyLoans(){const all=Object.assign({},LSET.old,LSET.recent,LSET.open);S.loans=Object.values(all).sort(loanSort);last.loans={};for(const k in all)last.loans[k]=JSON.stringify(all[k]);refresh();updOld()}
@@ -109,8 +109,11 @@ function renderAccess(){applyRole();refreshAccUI();migrate();
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
  box.innerHTML=list.map(([e,r])=>`<div class="acc"><span class="mono">${esc(e)}</span><select data-accrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['user','staff','admin'].map(k=>`<option value="${k}"${k===r?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
 }
-function refreshAccUI(){const s=$('#myRole');if(s)s.textContent=mode==='fb'&&user?`บัญชีนี้: ${user.email} · ${ROLE_TH[myRole()]||'-'}`:''}
-async function setRole(email,role,msg){try{const {FS,db}=fb;if(role)await FS.setDoc(FS.doc(db,'roles',email),{role,by:me(),at:new Date().toISOString()});else await FS.deleteDoc(FS.doc(db,'roles',email));audit(msg);toast(msg)}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
+function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.hidden=!CFG.mailUrl;const s=$('#myRole');if(s)s.textContent=mode==='fb'&&user?`บัญชีนี้: ${user.email} · ${ROLE_TH[myRole()]||'-'}`:''}
+async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
+ try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
+let reqSent=false;
+async function setRole(email,role,msg){try{const {FS,db}=fb;if(role)await FS.setDoc(FS.doc(db,'roles',email),{role,by:me(),at:new Date().toISOString()});else await FS.deleteDoc(FS.doc(db,'roles',email));audit(msg);toast(msg);return true}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
 async function migrate(){if(migrated||!rolesOk||!isAdm())return;const em=(ACC.emails||[]).map(x=>String(x).toLowerCase()).filter(e=>!ROLES[e]);if(!em.length)return;migrated=true;
  const ad=new Set((ACC.admins||[]).map(x=>String(x).toLowerCase()));const {FS,db}=fb,b=FS.writeBatch(db);em.forEach(e=>b.set(FS.doc(db,'roles',e),{role:ad.has(e)?'admin':'staff',by:me(),at:new Date().toISOString()}));
  try{await b.commit();toast('ย้ายรายชื่อผู้ใช้เดิม '+em.length+' คน เข้าระบบสิทธิ์ใหม่แล้ว (ตั้งเป็นเจ้าหน้าที่พัสดุไว้ก่อน)')}catch(e){migrated=false}}
@@ -511,7 +514,7 @@ $('#gIn').addEventListener('click',async()=>{const {AU,auth}=fb;const p=new AU.G
 const signOutFn=()=>fb&&fb.AU.signOut(fb.auth);$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
 $('#xlsx').addEventListener('change',e=>{const f=e.target.files[0];if(f)importXlsx(f);e.target.value=''});
 $('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('รูปแบบอีเมลไม่ถูกต้อง');return}
- if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value;setRole(em,r,`เพิ่ม ${em} เป็น${ROLE_TH[r]}`);$('#accEmail').value=''});
+ if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked;$('#accEmail').value='';setRole(em,r,`เพิ่ม ${em} เป็น${ROLE_TH[r]}`).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-accrole]');if(!t)return;const em=t.dataset.accrole;
  if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel;

@@ -155,10 +155,10 @@
   <div id="accBox" hidden>
    <h3 style="font-size:17px;margin:20px 0 6px">ผู้มีสิทธิ์ใช้งาน (ล็อกอินด้วย Google)</h3>
    <div id="accList"></div>
-   <div class="filters" style="grid-template-columns:minmax(0,1fr) auto auto;margin:10px 0 0;align-items:center">
+   <div class="filters" style="grid-template-columns:minmax(0,1fr) auto auto auto;margin:10px 0 0;align-items:center">
     <input id="accEmail" type="email" placeholder="name@example.com" autocomplete="off">
     <select id="accRole" aria-label="บทบาท" style="width:auto"><option value="user">ผู้ใช้ทั่วไป</option><option value="staff" selected>เจ้าหน้าที่พัสดุ</option><option value="admin">ผู้ดูแลระบบ</option></select>
-    <button class="btn r" id="accAdd" type="button">เพิ่มผู้ใช้</button>
+    <label id="accMailL" style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:14px"><input type="checkbox" id="accMail" checked style="width:18px;min-height:18px"> ส่งอีเมลแจ้ง</label><button class="btn r" id="accAdd" type="button">เพิ่มผู้ใช้</button>
    </div>
    <p class="hint" style="margin:6px 0 0"><b>ผู้ใช้ทั่วไป</b> ออกใบยืมและรับคืนได้ · <b>เจ้าหน้าที่พัสดุ</b> เพิ่ม/แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่ายได้ · <b>ผู้ดูแลระบบ</b> ทำได้ทุกอย่าง รวมถึงจัดการผู้ใช้ นำเข้า สำรองและกู้คืนข้อมูล (ระบบตรวจสิทธิ์ที่ฐานข้อมูล)</p>
    <p class="muted" id="myRole" style="font-size:13.5px;margin:6px 0 0"></p>
@@ -240,7 +240,7 @@
 </div></div>
 
 
-<script src="config.js?v=3"></script>
-<script src="assets/app.js?v=7"></script>
+<script src="config.js?v=4"></script>
+<script src="assets/app.js?v=8"></script>
 </body>
 </html>
