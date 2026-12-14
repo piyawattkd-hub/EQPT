@@ -371,7 +371,8 @@ const PCSS=`.paper{background:#fff;color:#000;color-scheme:light;font-family:"Sa
 .paper .box h5{text-align:center;font-size:15px;font-weight:700;margin:0 0 6px}
 .paper .box .sg{margin-top:26px}
 .paper .nt{font-size:13px;margin:14px 0 0}
-@media print{.paper{max-width:none;width:210mm;padding:12mm 18mm;font-size:14pt}}`;
+@media print{.paper{max-width:none;width:auto;padding:0;font-size:11.5pt;line-height:1.42}.paper .logo{width:52px}.paper h4{margin:12px 0 14px;font-size:16pt}.paper .l{margin:3px 0}.paper .sg{margin-top:20px}.paper .box{margin-top:16px;padding:14px 0 18px}.paper .box .sg{margin-top:14px}.paper .no{margin-top:-4px}}
+.paper .l,.paper .two,.paper li{break-inside:avoid}.paper .ft{break-inside:avoid;page-break-inside:avoid}.paper .box{break-inside:avoid}`;
 document.head.insertAdjacentHTML('beforeend','<style>'+PCSS+'</style>');
 function paperHTML(l){
  const f=(v,c)=>`<span class="f${c?' c':''}">${esc(v)}</span>`;
@@ -391,19 +392,24 @@ function paperHTML(l){
  <div class="two"><div class="l">ตำแหน่ง ${f(l.pos)}</div><div class="l">เบอร์ติดต่อ ${f(l.tel)}</div></div>
  <div class="l">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ ${f(l.purpose)} รายการดังนี้</div>
  ${Array.from({length:Math.max(5,l.lines.length+(l.due?1:0))},(_,i)=>i).map(i=>`<div class="l"><span class="n">${i+1}.</span>${f(it(i))}</div>`).join('')}
- <p class="pl">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
+ <div class="ft"><p class="pl">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
  ${sig(l.name,l.staff)}
  <div class="box"><h5>รายละเอียดการรับคืน</h5>
   <div class="two"><div class="l">ชื่อ-สกุล ${f(r.name)}</div><div class="l">หน่วยงาน ${f(r.dept)}</div></div>
   <div class="l">ได้ส่งคืนอุปกรณ์ตามรายละเอียดข้างต้นครบถ้วนแล้วเมื่อวันที่ ${f(thLong(r.date),1)} เวลา <span class="f c" style="flex:0 0 100px">${esc(r.time?r.time+' น.':'')}</span></div>
   ${sig(r.staff,r.name)}
   ${nt?`<p class="nt">หมายเหตุ: ${esc(nt)}</p>`:''}
- </div>`;
+ </div></div>`;
 }
 function openDoc(id){const l=S.loans.find(x=>x.id===id);if(!l)return;curDoc=l;$('#dTitle').textContent='ใบยืมอุปกรณ์ '+l.no;$('#paper').innerHTML=paperHTML(l);try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}}
 $('#dClose').addEventListener('click',()=>$('#dlg').close());
 function formHTML(curDoc){
- const css=PCSS+`body{margin:0;background:#fff}@page{size:A4;margin:0}`;
+ const no=String(curDoc.no).replace(/["\\]/g,'');
+ const css=PCSS+`body{margin:0;background:#fff}
+@page{size:A4;margin:14mm 16mm 16mm;
+ @bottom-right{content:"ใบยืมเลขที่ ${no}  ·  หน้า " counter(page) "/" counter(pages);font:11pt Sarabun,sans-serif;color:#444}}
+@page :first{@top-left{content:none}@top-right{content:none}}
+@page{@top-left{content:"บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด — ใบยืมอุปกรณ์ (ต่อ)";font:11pt Sarabun,sans-serif;color:#444}@top-right{content:"เลขที่ ${no}";font:bold 11pt Sarabun,sans-serif}}`;
  const h=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ใบยืมอุปกรณ์ ${esc(curDoc.no)}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>${css}</style></head><body onload="setTimeout(()=>print(),400)"><div class="paper">${paperHTML(curDoc)}</div></body></html>`;
  return h}
 $('#dDl').addEventListener('click',()=>{if(!curDoc)return;saveFile('ใบยืม_'+curDoc.no.replace('/','-')+'.html',formHTML(curDoc),'text/html;charset=utf-8');toast('ดาวน์โหลดแล้ว เปิดไฟล์เพื่อสั่งพิมพ์')});
