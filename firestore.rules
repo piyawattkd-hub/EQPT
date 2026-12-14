@@ -1,20 +1,33 @@
 rules_version = '2';
-// กฎความปลอดภัย Firestore สำหรับระบบ EQPT
-// เจ้าของโปรเจกต์ (ผู้ดูแลหลัก ใช้งานได้เสมอ) — ฉบับนี้ Publish ไว้ที่ Firebase Console แล้ว
+// กฎความปลอดภัย Firestore — ระบบยืม-คืนอุปกรณ์ EQPT (ฉบับแยกสิทธิ์)
+// บทบาทเก็บที่ roles/{อีเมลตัวพิมพ์เล็ก} = { role: 'user' | 'staff' | 'admin' }
+//   user  = ผู้ใช้ทั่วไป : ออกใบยืม รับคืน (แจ้งชำรุด/สูญหายได้)
+//   staff = เจ้าหน้าที่พัสดุ : + แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย
+//   admin = ผู้ดูแลระบบ : + จัดการผู้ใช้ สำรอง/กู้คืน
+// เจ้าของ piyawat.tkd@gmail.com เป็นผู้ดูแลเสมอ
 service cloud.firestore {
   match /databases/{database}/documents {
-    function email() { return request.auth.token.email.lower(); }
     function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
     function isOwner() { return signedIn() && email() == 'piyawat.tkd@gmail.com'; }
-    function access() { return get(/databases/$(database)/documents/config/access).data; }
-    function hasAccessDoc() { return exists(/databases/$(database)/documents/config/access); }
-    function isAdmin() { return isOwner() || (signedIn() && hasAccessDoc() && email() in access().admins); }
-    function isUser() { return isAdmin() || (signedIn() && hasAccessDoc() && email() in access().emails); }
+    function hasRole() { return signedIn() && exists(/databases/$(database)/documents/roles/$(email())); }
+    function role() { return get(/databases/$(database)/documents/roles/$(email())).data.role; }
+    function isAdmin() { return isOwner() || (hasRole() && role() == 'admin'); }
+    function isStaff() { return isAdmin() || (hasRole() && role() == 'staff'); }
+    function isUser()  { return isStaff() || (hasRole() && role() == 'user'); }
 
-    match /config/access { allow read, write: if isAdmin(); }
-    match /items/{id} { allow read, write: if isUser(); }
-    match /loans/{id} { allow read, write: if isUser(); }
-    match /dmg/{id}   { allow read, write: if isUser(); }
+    match /roles/{id}  { allow read: if isAdmin() || (signedIn() && id == email()); allow write: if isAdmin(); }
+    match /config/{id} { allow read, write: if isAdmin(); }
+
+    match /items/{id} {
+      allow read: if isUser();
+      allow create, delete: if isStaff();
+      // ผู้ใช้ทั่วไปแก้ได้เฉพาะสภาพ/สถานะ (ตอนรับคืนแบบชำรุดหรือสูญหาย)
+      allow update: if isStaff() || (isUser() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cond', 'status', 'updatedBy', 'updatedAt']));
+    }
+    match /loans/{id} { allow read, create, update: if isUser(); allow delete: if isStaff(); }
+    match /dmg/{id}   { allow read, create: if isUser(); allow update, delete: if isStaff(); }
     match /meta/{id}  { allow read, write: if isUser(); }
+    match /audit/{id} { allow read: if isAdmin(); allow create: if isUser(); }
   }
 }

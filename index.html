@@ -157,11 +157,20 @@
    <div id="accList"></div>
    <div class="filters" style="grid-template-columns:minmax(0,1fr) auto auto;margin:10px 0 0;align-items:center">
     <input id="accEmail" type="email" placeholder="name@example.com" autocomplete="off">
-    <label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="accAdmin" style="width:20px;min-height:20px"> ผู้ดูแล</label>
+    <select id="accRole" aria-label="บทบาท" style="width:auto"><option value="user">ผู้ใช้ทั่วไป</option><option value="staff" selected>เจ้าหน้าที่พัสดุ</option><option value="admin">ผู้ดูแลระบบ</option></select>
     <button class="btn r" id="accAdd" type="button">เพิ่มผู้ใช้</button>
    </div>
-   <p class="hint" style="margin:6px 0 0">เฉพาะผู้ดูแลเท่านั้นที่เพิ่ม/ลบรายชื่อได้ (ระบบตรวจที่ฐานข้อมูล)</p>
+   <p class="hint" style="margin:6px 0 0"><b>ผู้ใช้ทั่วไป</b> ออกใบยืมและรับคืนได้ · <b>เจ้าหน้าที่พัสดุ</b> เพิ่ม/แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่ายได้ · <b>ผู้ดูแลระบบ</b> ทำได้ทุกอย่าง รวมถึงจัดการผู้ใช้ นำเข้า สำรองและกู้คืนข้อมูล (ระบบตรวจสิทธิ์ที่ฐานข้อมูล)</p>
+   <p class="muted" id="myRole" style="font-size:13.5px;margin:6px 0 0"></p>
   </div>
+  <h3 style="font-size:17px;margin:22px 0 6px">สำรองและกู้คืนข้อมูล</h3>
+  <p class="hint" style="margin:0 0 8px">แนะนำให้สำรองอย่างน้อยสัปดาห์ละครั้ง และเก็บไฟล์ไว้ในที่ปลอดภัย (เช่น Google Drive ของหน่วยงาน) การกู้คืนจะเขียนทับเฉพาะรายการที่มีในไฟล์ ไม่ลบรายการอื่น</p>
+  <div class="actions" style="margin:0;align-items:center"><button class="btn r" id="bkBtn" type="button">สำรองข้อมูลทั้งหมด (.json)</button><label class="btn g" style="display:inline-flex;align-items:center">เลือกไฟล์สำรองเพื่อกู้คืน<input type="file" id="rsFile" accept=".json,application/json" hidden></label><button class="btn g" id="rsGo" type="button" hidden>กู้คืนข้อมูลจากไฟล์นี้</button></div>
+  <p class="muted" id="bkMsg" style="font-size:14px;margin:6px 0 0"></p>
+  <h3 style="font-size:17px;margin:22px 0 6px">ประวัติการทำรายการ</h3>
+  <p class="hint" style="margin:0 0 8px">ระบบบันทึกอัตโนมัติว่าบัญชีใดทำรายการอะไร เมื่อใด (ออกใบยืม รับคืน แก้ไขอุปกรณ์ จัดการผู้ใช้ สำรอง/กู้คืน)</p>
+  <button class="btn g s" id="auBtn" type="button">โหลด 100 รายการล่าสุด</button>
+  <div class="scroll" style="margin-top:8px"><table><tbody id="auList"></tbody></table></div>
  </div>
  <div class="sec-h"><h2>ขั้นตอนการทำงาน</h2></div>
  <div class="flow">
@@ -232,6 +241,6 @@
 
 
 <script src="config.js?v=3"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/app.js?v=7"></script>
 </body>
 </html>

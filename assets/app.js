@@ -13,6 +13,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 
 const CFG=window.EQPT_CONFIG||{},LSK='eqpt-state-v1',FB=CFG.firebase&&CFG.firebase.apiKey?CFG.firebase:null,COLS=['items','loans','dmg'];
 const OWN=(CFG.owners||[]).map(x=>String(x).toLowerCase());
+let MYROLE='',ROLES={},rolesOk=false,rolesDenied=false,migrated=false;
 let mode=FB?'fb':'local',fb=null,user=null,ACC={emails:[],admins:[]},last={items:{},loans:{},dmg:{}},lastMeta='',unsubs=[];
 let S={sample:false,updated:0,version:0,seq:{},items:[],loans:[],dmg:[]};
 function normalize(){S.items=S.items||[];S.loans=S.loans||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
@@ -36,8 +37,13 @@ const lateDays=l=>{const [y,m,d]=l.due.split('-').map(Number),[a,b,c]=today().sp
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 
-function isAdm(){if(mode!=='fb')return true;if(!user||!user.email)return false;const e=user.email.toLowerCase();return OWN.includes(e)||(ACC.admins||[]).some(x=>String(x).toLowerCase()===e)}
-function applyRole(){const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
+const me=()=>(user&&user.email||'').toLowerCase();
+function myRole(){if(mode!=='fb')return'admin';const e=me();if(!e)return'';if(OWN.includes(e))return'admin';if(MYROLE)return MYROLE;
+ if(rolesDenied){if((ACC.admins||[]).some(x=>String(x).toLowerCase()===e))return'admin';return'staff'}return'user'}
+function isAdm(){return myRole()==='admin'}
+function isStaff(){const r=myRole();return r==='admin'||r==='staff'}
+const ROLE_TH={user:'ผู้ใช้ทั่วไป',staff:'เจ้าหน้าที่พัสดุ',admin:'ผู้ดูแลระบบ'};
+function applyRole(){const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
 function syncLabel(){applyRole();
  const e=$('#sync');if(e)e.textContent=mode==='fb'?(user?user.email:'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';
  const led=document.querySelector('.led');if(led)led.style.background=mode==='fb'?(user?'#3ddc84':'#ff5c4d'):'#f2b705';
@@ -78,6 +84,8 @@ function listen(){
  [['open',FS.query(FS.collection(db,'loans'),FS.where('ret','==',null))],['recent',FS.query(FS.collection(db,'loans'),FS.where('date','>=',since))]].forEach(([k,q])=>{let first=true;unsubs.push(FS.onSnapshot(q,snap=>{LSET[k]={};snap.forEach(d=>{LSET[k][d.id]=d.data()});applyLoans();if(first){first=false;seen()}},denied))});
  ['items','dmg'].forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
+ unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
+ unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};s.forEach(d=>{ROLES[d.id]=d.data().role||'user'});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'config','access'),d=>{ACC=d.exists()?Object.assign({emails:[],admins:[]},d.data()):{emails:[],admins:[]};renderAccess()},()=>{}));
 }
 async function save(msg){
@@ -85,20 +93,52 @@ async function save(msg){
  if(mode!=='fb'){localSave();toast(msg);return}
  if(!user){toast('กรุณาเข้าสู่ระบบก่อน');return}
  const {FS,db}=fb,ops=[];
- for(const c of COLS){const cur={};(S[c]||[]).forEach(o=>{const s=JSON.stringify(o);cur[o.id]=1;if(last[c][o.id]!==s)ops.push([c,o.id,JSON.parse(s)])});for(const id in last[c])if(!cur[id])ops.push([c,id,null])}
+ const stamp={updatedBy:me(),updatedAt:new Date().toISOString()};
+ for(const c of COLS){const cur={};(S[c]||[]).forEach(o=>{const s=JSON.stringify(o);cur[o.id]=1;if(last[c][o.id]!==s)ops.push([c,o.id,Object.assign(JSON.parse(s),stamp)])});for(const id in last[c])if(!cur[id])ops.push([c,id,null])}
  if(JSON.stringify(S.seq||{})!==lastMeta)ops.push(['meta','state',{seq:S.seq||{}}]);
  if(!ops.length){toast(msg);return}
  $('#sync').textContent='กำลังบันทึก…';
- try{for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>v?b.set(FS.doc(db,c,id),v):b.delete(FS.doc(db,c,id)));await b.commit()}ops.forEach(([c,id,v])=>{if(c==='loans'&&LSET.old[id]){if(v)LSET.old[id]=v;else delete LSET.old[id]}});toast(msg)}
+ try{for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>v?b.set(FS.doc(db,c,id),v):b.delete(FS.doc(db,c,id)));await b.commit()}ops.forEach(([c,id,v])=>{if(c==='loans'&&LSET.old[id]){if(v)LSET.old[id]=v;else delete LSET.old[id]}});audit(msg,ops.map(o=>o[0]+'/'+o[1]));toast(msg)}
  catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message))}
  syncLabel();
 }
 /* ---------- users (config/access) ---------- */
-function renderAccess(){applyRole();
- const box=$('#accList');if(!box)return;const ad=new Set((ACC.admins||[]).map(x=>x.toLowerCase()));
- box.innerHTML=(ACC.emails||[]).map(e=>`<div class="acc"><span class="mono">${esc(e)}</span>${ad.has(e.toLowerCase())?'<span class="pill p-open">ผู้ดูแล</span>':''}<button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
+function renderAccess(){applyRole();refreshAccUI();migrate();
+ const box=$('#accList');if(!box)return;
+ if(!rolesOk){box.innerHTML='<p class="muted" style="margin:0">ระบบสิทธิ์แบบใหม่ยังไม่เปิดใช้ — กรุณา Publish กฎ Firestore ฉบับล่าสุด (ดู README) จากนั้นรายชื่อเดิมจะถูกย้ายมาให้อัตโนมัติ</p>';return}
+ const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
+ box.innerHTML=list.map(([e,r])=>`<div class="acc"><span class="mono">${esc(e)}</span><select data-accrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['user','staff','admin'].map(k=>`<option value="${k}"${k===r?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
 }
-async function writeAccess(next,msg){try{await fb.FS.setDoc(fb.FS.doc(fb.db,'config','access'),next);toast(msg)}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
+function refreshAccUI(){const s=$('#myRole');if(s)s.textContent=mode==='fb'&&user?`บัญชีนี้: ${user.email} · ${ROLE_TH[myRole()]||'-'}`:''}
+async function setRole(email,role,msg){try{const {FS,db}=fb;if(role)await FS.setDoc(FS.doc(db,'roles',email),{role,by:me(),at:new Date().toISOString()});else await FS.deleteDoc(FS.doc(db,'roles',email));audit(msg);toast(msg)}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
+async function migrate(){if(migrated||!rolesOk||!isAdm())return;const em=(ACC.emails||[]).map(x=>String(x).toLowerCase()).filter(e=>!ROLES[e]);if(!em.length)return;migrated=true;
+ const ad=new Set((ACC.admins||[]).map(x=>String(x).toLowerCase()));const {FS,db}=fb,b=FS.writeBatch(db);em.forEach(e=>b.set(FS.doc(db,'roles',e),{role:ad.has(e)?'admin':'staff',by:me(),at:new Date().toISOString()}));
+ try{await b.commit();toast('ย้ายรายชื่อผู้ใช้เดิม '+em.length+' คน เข้าระบบสิทธิ์ใหม่แล้ว (ตั้งเป็นเจ้าหน้าที่พัสดุไว้ก่อน)')}catch(e){migrated=false}}
+function audit(msg,refs){if(mode!=='fb'||!user)return;const {FS,db}=fb;FS.addDoc(FS.collection(db,'audit'),{at:new Date().toISOString(),by:me(),msg:String(msg||''),refs:(refs||[]).slice(0,30)}).catch(()=>{})}
+/* ---------- backup / restore ---------- */
+async function backup(){const b=$('#bkBtn');b.disabled=true;b.textContent='กำลังรวบรวมข้อมูล…';
+ try{let data;if(mode==='fb'){const {FS,db}=fb;const get=async c=>{const s=await FS.getDocs(FS.collection(db,c));const o={};s.forEach(d=>{o[d.id]=d.data()});return o};
+   data={items:await get('items'),loans:await get('loans'),dmg:await get('dmg'),meta:await get('meta'),roles:rolesOk?await get('roles'):{}}}
+  else data={items:Object.fromEntries(S.items.map(x=>[x.id,x])),loans:Object.fromEntries(S.loans.map(x=>[x.id,x])),dmg:Object.fromEntries((S.dmg||[]).map(x=>[x.id,x])),meta:{state:{seq:S.seq}},roles:{}};
+  const out={app:'EQPT',version:1,exportedAt:new Date().toISOString(),by:me()||'demo',counts:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,Object.keys(v).length])),data};
+  saveFile('EQPT-backup_'+today()+'.json',JSON.stringify(out),'application/json');audit('สำรองข้อมูลทั้งหมด');
+  $('#bkMsg').textContent=`สำรองแล้ว: อุปกรณ์ ${out.counts.items} · ใบยืม ${out.counts.loans} · ชำรุด ${out.counts.dmg}`}
+ catch(e){toast('สำรองไม่สำเร็จ: '+(e.code||e.message))}b.disabled=false;b.textContent='สำรองข้อมูลทั้งหมด (.json)'}
+let pendingRestore=null;
+async function restorePick(file){try{const o=JSON.parse(await file.text());if(o.app!=='EQPT'||!o.data)throw new Error('ไม่ใช่ไฟล์สำรองของระบบนี้');pendingRestore=o;
+ $('#bkMsg').textContent=`ไฟล์สำรองวันที่ ${thD(String(o.exportedAt).slice(0,10))} โดย ${o.by}: อุปกรณ์ ${o.counts.items} · ใบยืม ${o.counts.loans} · ชำรุด ${o.counts.dmg}`;$('#rsGo').hidden=false}
+ catch(e){toast('อ่านไฟล์ไม่สำเร็จ: '+e.message)}}
+async function restoreGo(btn){const o=pendingRestore;if(!o)return;if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='ยืนยันกู้คืน? ข้อมูลที่มีเลขเดียวกันจะถูกแทนที่';return}
+ btn.disabled=true;btn.textContent='กำลังกู้คืน…';
+ try{if(mode==='fb'){const {FS,db}=fb,ops=[];['items','loans','dmg','meta','roles'].forEach(c=>Object.entries(o.data[c]||{}).forEach(([id,v])=>ops.push([c,id,v])));
+   for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>b.set(FS.doc(db,c,id),v));await b.commit()}audit('กู้คืนจากไฟล์สำรอง '+o.exportedAt)}
+  else{S.items=Object.values(o.data.items||{});S.loans=Object.values(o.data.loans||{});S.dmg=Object.values(o.data.dmg||{});S.seq=(o.data.meta&&o.data.meta.state&&o.data.meta.state.seq)||{};save('กู้คืนแล้ว')}
+  toast('กู้คืนข้อมูลเรียบร้อย');pendingRestore=null;$('#rsGo').hidden=true}
+ catch(e){toast('กู้คืนไม่สำเร็จ: '+(e.code==='permission-denied'?'ต้องเป็นผู้ดูแลระบบ':e.message))}
+ btn.disabled=false;delete btn.dataset.sure;btn.textContent='กู้คืนข้อมูลจากไฟล์นี้'}
+async function loadAudit(){if(mode!=='fb'){toast('มีเฉพาะเมื่อเชื่อม Firebase');return}const {FS,db}=fb;try{const s=await FS.getDocs(FS.query(FS.collection(db,'audit'),FS.orderBy('at','desc'),FS.limit(100)));const rows=[];s.forEach(d=>rows.push(d.data()));
+ $('#auList').innerHTML=rows.map(r=>`<tr><td class="mono" style="white-space:nowrap">${esc(toBE(String(r.at).slice(0,10)))} ${esc(String(r.at).slice(11,16))}</td><td class="mono">${esc(r.by)}</td><td>${esc(r.msg)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">ยังไม่มีประวัติ</td></tr>'}
+ catch(e){toast('โหลดประวัติไม่สำเร็จ: '+(e.code==='permission-denied'?'ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน':e.message))}}
 /* ---------- import Excel ---------- */
 const isoAny=v=>{if(v==null||v==='')return'';if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}const s=String(v).trim().replace(/\.$/,'');let m=s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})$/);if(m){let y=+m[1];if(y>2400)y-=543;return y+'-'+pad(+m[2])+'-'+pad(+m[3])}m=s.match(/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{4})$/);if(m){let y=+m[3];if(y>2400)y-=543;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}return s};
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('โหลดตัวอ่าน Excel ไม่สำเร็จ'));document.head.appendChild(s)});
@@ -174,7 +214,7 @@ function render(){
  $('#kpis').innerHTML=k.map(x=>`<div class="kpi ${x[2]}"><span class="kl">${x[0]}</span><b>${x[1]}</b><i class="meter"><s style="width:${x[3]}%"></s></i><small>${x[4]}</small></div>`).join('');
  $('#sampleNote').style.display=S.sample?'':'none';
  const ord=[...open].sort((a,b)=>a.due.localeCompare(b.due));
- $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${l.id}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:''}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
+ $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${l.id}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:(()=>{const n=-lateDays(l);return n<=2?`<div style="color:var(--warn);font-size:13px;font-weight:600">${n===0?'ครบกำหนดวันนี้':'ครบกำหนดใน '+n+' วัน'}</div>`:''})()}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
  const grp=key=>{const g={};S.items.forEach(i=>{const k=i[key]||'-';g[k]=g[k]||{t:0,o:0,a:0};g[k].t+=i.qty;g[k].o+=out(i.id);g[k].a+=avail(i.id)});return Object.entries(g).sort((x,y)=>y[1].t-x[1].t).map(([k,v])=>`<div class="bar"><span>${key==='energy'?ico(k):''}${esc(k)}</span><i><s style="width:${(v.a+v.o)/v.t*100}%"></s><u style="width:${v.o/v.t*100}%"></u></i><span style="text-align:right">${v.a} / ${v.t}</span></div>`).join('')||'<p class="muted">ยังไม่มีอุปกรณ์</p>'};
  $('#stockBars').innerHTML=grp('cat');$('#energyBars').innerHTML=grp('energy');
  // borrow
@@ -237,7 +277,8 @@ function renderDamaged(){
   if(d.status==='ส่งซ่อม')A.push(['fixed','ซ่อมเสร็จ','g']);
   if(d.status==='รอตัดจำหน่าย'&&d.type==='สูญหาย')A.push(['found','พบคืนแล้ว','g']);
   if(d.status==='รอตัดจำหน่าย'||d.status==='ส่งซ่อม')A.push(['wo','ตัดจำหน่าย','r']);
-  return `<tr><td>${thD(d.date)}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(it.cat)}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}</td><td>${A.map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
+  if(!isStaff())A.length=0;const lg=(d.log||[]).slice(-1)[0];
+  return `<tr><td>${thD(d.date)}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(it.cat)}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}${lg&&lg.by?`<div class="muted" style="font-size:11.5px">${esc(lg.a)} · ${esc(lg.by)}</div>`:''}</td><td>${A.map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-da]');if(!t)return;
  const d=(S.dmg||[]).find(x=>x.id===t.dataset.da);if(!d)return;const it=IM[d.item],a=t.dataset.act;
@@ -247,13 +288,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-da]');if(!
  if(a==='fixed'){d.status='กลับมาใช้งาน';d.done=today();if(it)it.cond='พร้อมใช้';m='อุปกรณ์กลับมาพร้อมใช้งาน'}
  if(a==='found'){d.status='กลับมาใช้งาน';d.done=today();if(it)it.status='พร้อมให้ยืม';m='บันทึกพบคืนแล้ว'}
  if(a==='wo'){d.status='ตัดจำหน่ายแล้ว';d.done=today();if(it)it.status='จำหน่ายแล้ว';m='ตัดจำหน่ายแล้ว'}
- save(m);
+ if(!isStaff()){toast('เฉพาะเจ้าหน้าที่พัสดุ');return}
+ d.log=(d.log||[]).concat([{a:m,by:me(),at:new Date().toISOString()}]);save(m);
 });
 function renderRecords(){
  const q=$('#q').value.trim().toLowerCase(),f=$('#fs').value;
  const rows=[...S.loans].reverse().filter(l=>(!f||status(l)===f)&&(!q||[l.no,l.wo,l.name,l.dept,l.purpose,...l.lines.map(x=>item(x.item).name+' '+item(x.item).asset)].join(' ').toLowerCase().includes(q)));
  $('#recCount').textContent=rows.length+' รายการ';
- $('#recList').innerHTML=rows.map(l=>`<tr><td>${esc(l.no)}${l.wo?`<div class="muted" style="font-size:12px">${esc(l.wo)}</div>`:''}</td><td>${thD(l.date)}</td><td>${esc(l.name)}</td><td>${esc(l.dept)}</td><td>${lineTxt(l)}</td><td>${thD(l.due)}</td><td>${l.ret?thD(l.ret.date):''}</td><td>${pill(l)}</td><td><button class="btn g s" data-view="${l.id}">ดูใบยืม</button>${l.ret?'':` <button class="btn s" data-ret="${l.id}">รับคืน</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">ไม่พบรายการ</td></tr>';
+ $('#recList').innerHTML=rows.map(l=>`<tr><td>${esc(l.no)}${l.wo?`<div class="muted" style="font-size:12px">${esc(l.wo)}</div>`:''}${l.createdBy?`<div class="muted" style="font-size:11.5px" title="บันทึกโดย">${esc(l.createdBy)}</div>`:''}</td><td>${thD(l.date)}</td><td>${esc(l.name)}</td><td>${esc(l.dept)}</td><td>${lineTxt(l)}</td><td>${thD(l.due)}</td><td>${l.ret?thD(l.ret.date):''}</td><td>${pill(l)}</td><td><button class="btn g s" data-view="${l.id}">ดูใบยืม</button>${l.ret?'':` <button class="btn s" data-ret="${l.id}">รับคืน</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">ไม่พบรายการ</td></tr>';
 }
 let iLim=60;
 function renderItems(){
@@ -262,7 +304,7 @@ function renderItems(){
  const q=$('#iq').value.trim().toLowerCase(),c=$('#icf').value,en=$('#ief').value,st=$('#isf').value;
  const rows=S.items.filter(i=>(!c||i.cat===c)&&(!en||i.energy===en)&&(!st||itemState(i)===st)&&(!q||(i.asset+' '+i.name).toLowerCase().includes(q)));
  $('#itemCount').textContent=(rows.length===S.items.length?'':rows.length+' จาก ')+S.items.length+' รายการ';
- $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td><button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button></td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ไม่พบอุปกรณ์</td></tr>';
+ $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td>${isStaff()?`<button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ไม่พบอุปกรณ์</td></tr>';
  $('#iMore').style.display=rows.length>iLim?'':'none';$('#iMore').textContent=`แสดงเพิ่ม (เหลืออีก ${rows.length-iLim})`;
 }
 
@@ -278,7 +320,7 @@ $('#bLines').addEventListener('click',e=>{const b=e.target.closest('.rmLine');if
 function resetBorrow(){$('#b_date').value=today();$('#b_due').value=addDays(today(),3);$('#bErr').textContent='';syncDP()}
 $('#fBorrow').addEventListener('reset',()=>setTimeout(()=>{setLines(5);resetBorrow();render()}));
 $('#b_date').addEventListener('change',render);
-$('#fBorrow').addEventListener('submit',e=>{
+$('#fBorrow').addEventListener('submit',async e=>{
  e.preventDefault();
  const g=id=>$('#'+id).value.trim(),err=t=>{$('#bErr').textContent=t};
  const f={date:g('b_date'),due:g('b_due'),name:g('b_name'),dept:g('b_dept'),pos:g('b_pos'),tel:g('b_tel'),purpose:g('b_purpose'),staff:g('b_staff'),wo:g('b_wo')};
@@ -290,7 +332,15 @@ $('#fBorrow').addEventListener('submit',e=>{
  if(bad)return err('ไม่พบอุปกรณ์ที่เลือกในทะเบียน กรุณาเลือกใหม่');
  if(!lines.length)return err('กรุณาเลือกอุปกรณ์อย่างน้อย 1 รายการ');
  for(const k in need)if(need[k]>avail(k))return err(avail(k)?`${item(k).name} (${item(k).asset}) ยืมได้เพียง ${avail(k)}`:`${item(k).name} (${item(k).asset}) ไม่พร้อมให้ยืม — ${itemState(item(k))}`);
- const y=be(f.date);S.seq[y]=(S.seq[y]||0)+1;
+ const y=be(f.date);
+ if(mode==='fb'){const sb=e.submitter||$('#fBorrow button[type=submit]');sb.disabled=true;
+  try{const {FS,db}=fb,id=uid(),at=new Date().toISOString();let l=null;
+   await FS.runTransaction(db,async tx=>{const mref=FS.doc(db,'meta','state'),ms=await tx.get(mref),seq=Object.assign({},(ms.exists()&&ms.data().seq)||{}),n=(+seq[y]||0)+1;seq[y]=n;
+    l=JSON.parse(JSON.stringify({id,no:String(n).padStart(3,'0')+'/'+y,...f,lines,ret:null,createdBy:me(),createdAt:at}));tx.set(mref,{seq},{merge:true});tx.set(FS.doc(db,'loans',id),l)});
+   LSET.open[id]=l;applyLoans();audit('ออกใบยืม '+l.no,['loans/'+id]);$('#fBorrow').reset();toast('ออกใบยืมเลขที่ '+l.no+' แล้ว');openDoc(id)}
+  catch(er){console.error(er);err('ออกใบยืมไม่สำเร็จ: '+(er.code==='permission-denied'?'ไม่มีสิทธิ์':er.message))}
+  sb.disabled=false;return}
+ S.seq[y]=(S.seq[y]||0)+1;
  const l={id:uid(),no:String(S.seq[y]).padStart(3,'0')+'/'+y,...f,lines,ret:null};
  S.loans.push(l);
  $('#fBorrow').reset();
@@ -324,8 +374,8 @@ function openReturn(id){
   if(miss){$('#rErr').textContent='กรุณาระบุรายละเอียดของอุปกรณ์ที่ชำรุด/สูญหาย';dd(miss).focus();return}
   S.dmg=S.dmg||[];
   sels.forEach(s=>{const x=l.lines[s.dataset.c],det=dd(s).value.trim();x.cond=s.value;if(s.value!=='ok')x.detail=det;const it=IM[x.item];if(it){if(s.value==='dmg')it.cond='ชำรุด';if(s.value==='lost')it.status='สูญหาย'}
-   if(s.value!=='ok')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:s.value==='dmg'?'ชำรุด':'สูญหาย',detail:det,date:g('r_date'),by:g('r_staff'),status:'รอตัดจำหน่าย'})});
-  l.ret={name:g('r_name'),dept:g('r_dept'),date:g('r_date'),time:g('r_time'),staff:g('r_staff'),note:g('r_note')};
+   if(s.value!=='ok')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:s.value==='dmg'?'ชำรุด':'สูญหาย',detail:det,date:g('r_date'),by:g('r_staff'),rec:me(),status:'รอตัดจำหน่าย',log:[{a:'แจ้ง'+(s.value==='dmg'?'ชำรุด':'สูญหาย'),by:me(),at:new Date().toISOString()}]})});
+  l.ret={name:g('r_name'),dept:g('r_dept'),date:g('r_date'),time:g('r_time'),staff:g('r_staff'),note:g('r_note'),by:me(),at:new Date().toISOString()};
   $('#retPanel').innerHTML='<p class="muted">เลือกใบยืมทางซ้ายเพื่อบันทึกการรับคืน</p>';
   save('รับคืน '+l.no+' เรียบร้อย');
  });
@@ -461,11 +511,15 @@ $('#gIn').addEventListener('click',async()=>{const {AU,auth}=fb;const p=new AU.G
 const signOutFn=()=>fb&&fb.AU.signOut(fb.auth);$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
 $('#xlsx').addEventListener('change',e=>{const f=e.target.files[0];if(f)importXlsx(f);e.target.value=''});
 $('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('รูปแบบอีเมลไม่ถูกต้อง');return}
- const emails=[...new Set([...(ACC.emails||[]).map(x=>x.toLowerCase()),em])],admins=new Set((ACC.admins||[]).map(x=>x.toLowerCase()));if($('#accAdmin').checked)admins.add(em);
- writeAccess({emails,admins:[...admins]},'เพิ่ม '+em+' แล้ว');$('#accEmail').value='';$('#accAdmin').checked=false});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel.toLowerCase();
- if(!t.dataset.sure){t.dataset.sure=1;t.textContent='ยืนยัน?';return}
- writeAccess({emails:(ACC.emails||[]).filter(x=>x.toLowerCase()!==em),admins:(ACC.admins||[]).filter(x=>x.toLowerCase()!==em)},'ลบ '+em+' แล้ว')});
+ if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value;setRole(em,r,`เพิ่ม ${em} เป็น${ROLE_TH[r]}`);$('#accEmail').value=''});
+document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-accrole]');if(!t)return;const em=t.dataset.accrole;
+ if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel;
+ if(!t.dataset.sure){t.dataset.sure=1;t.textContent='ยืนยัน?';return}setRole(em,'',`ลบสิทธิ์ ${em}`)});
+$('#bkBtn').addEventListener('click',backup);
+$('#rsFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)restorePick(f);e.target.value=''});
+$('#rsGo').addEventListener('click',e=>restoreGo(e.target));
+$('#auBtn').addEventListener('click',loadAudit);
 boot();
 
 })();
