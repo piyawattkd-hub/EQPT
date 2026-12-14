@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบยืม-คืนอุปกรณ์ · DAD</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="top">
+  <div class="brand"><img id="hlogo" src="assets/logo.png" alt="DAD" width="46" height="68"><div><span class="tag">DAD · Equipment Control</span><h1>ระบบยืม-คืนอุปกรณ์</h1></div></div>
+  <div class="stat"><span class="led"></span><span id="sync">กำลังโหลด…</span><span id="clock"></span></div>
+ </div>
+ <nav id="nav">
+  <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z"/></svg>ภาพรวม</a><a href="#borrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3H9z"/><path d="M8 4.5H5V21h14V4.5h-3"/><path d="M12 10v7M8.5 13.5h7"/></svg>ออกใบยืม</a><a href="#return"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg>รับคืน</a><a href="#records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>ทะเบียนใบยืม</a><a href="#items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M8 9V5h8v4M3 14h18M10 14v2h4v-2"/></svg>ทะเบียนอุปกรณ์</a><a href="#damaged"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>ชำรุด/รอจำหน่าย<span class="cnt" id="dmgCnt"></span></a><a href="#design"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="2.2"/><path d="M12 3v1M10.8 7.9 5.5 20M13.2 7.9 18.5 20M7.2 16h9.6"/></svg>โครงสร้างระบบ</a>
+ </nav>
+</div></header>
+
+<main class="wrap">
+
+<section class="v" id="v-overview">
+ <div class="kpis" id="kpis"></div>
+ <p class="sample" id="sampleNote">ทะเบียนอุปกรณ์เป็นข้อมูลจริงจากไฟล์นำเข้า ส่วนใบยืมเป็นข้อมูลตัวอย่าง — <button class="btn g s" id="clearSample">ล้างใบยืมตัวอย่าง</button></p>
+ <div class="grid2">
+  <div>
+   <div class="sec-h"><h2>ค้างคืน / เกินกำหนด</h2><a href="#return" class="muted">ไปหน้ารับคืน →</a></div>
+   <table class="stack"><thead><tr><th>เลขที่</th><th>ผู้ยืม</th><th>รายการ</th><th>กำหนดคืน</th><th>สถานะ</th></tr></thead><tbody id="openList"></tbody></table>
+  </div>
+  <div class="panel">
+   <div class="sec-h"><h2>สถานะอุปกรณ์</h2><span class="muted" style="font-size:13px">น้ำเงิน = พร้อมให้ยืม · แดง = ถูกยืม · เทา = ชำรุด/งดให้ยืม</span></div>
+   <h3 style="font-size:16px;margin:4px 0">ตามหมวดทรัพย์สิน</h3><div id="stockBars"></div>
+   <h3 style="font-size:16px;margin:16px 0 4px">ตามประเภทพลังงาน</h3><div id="energyBars"></div>
+  </div>
+ </div>
+</section>
+
+<section class="v" id="v-borrow">
+ <div class="sec-h"><h2>ออกใบยืมอุปกรณ์</h2><span class="muted">เลขที่เอกสารถัดไป: <b id="nextNo"></b></span></div>
+ <form id="fBorrow" class="form" novalidate>
+  <label><span class="lbl">วันที่ยืม (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="b_date" required></label>
+  <label><span class="lbl">กำหนดคืน (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="b_due" required></label>
+  <label><span class="lbl">ชื่อ-สกุล (ผู้ยืม / ผู้รับมอบ)</span><input id="b_name" autocomplete="name" required></label>
+  <label><span class="lbl">หน่วยงาน</span><input id="b_dept" list="depts" required></label>
+  <label><span class="lbl">ตำแหน่ง</span><input id="b_pos"></label>
+  <label><span class="lbl">เบอร์ติดต่อ</span><input id="b_tel" inputmode="tel"></label>
+  <label class="full"><span class="lbl">เลขที่ใบงานในระบบแจ้งซ่อม</span><input id="b_wo" placeholder="เช่น WO-2569-00123" autocomplete="off"></label>
+  <label class="full"><span class="lbl">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ</span><input id="b_purpose" required></label>
+  <div class="full">
+   <span class="lbl">รายการอุปกรณ์ — เลือกจากทะเบียนอุปกรณ์ จัดกลุ่มตามหมวดทรัพย์สิน</span>
+   <table class="lines"><tbody id="bLines"></tbody></table>
+   <button type="button" class="btn g s" id="addLine">+ เพิ่มรายการ</button>
+  </div>
+  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้ส่งมอบ</span><input id="b_staff" list="staffs" required></label>
+  <p class="full hint">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
+  <div class="full"><div class="err" id="bErr"></div><div class="actions"><button class="btn r" type="submit">บันทึกและออกใบยืม</button><button class="btn g" type="reset">ล้างฟอร์ม</button></div></div>
+ </form>
+ <datalist id="depts"></datalist><datalist id="staffs"></datalist>
+</section>
+
+<section class="v" id="v-return">
+ <div class="grid2">
+  <div>
+   <div class="sec-h"><h2>ใบยืมที่ยังไม่คืน</h2></div>
+   <table class="stack"><thead><tr><th>เลขที่</th><th>ผู้ยืม</th><th>กำหนดคืน</th><th>สถานะ</th><th></th></tr></thead><tbody id="retList"></tbody></table>
+  </div>
+  <div class="panel" id="retPanel"><p class="muted">เลือกใบยืมทางซ้ายเพื่อบันทึกการรับคืน</p></div>
+ </div>
+</section>
+
+<section class="v" id="v-records">
+ <div class="sec-h"><h2>ทะเบียนใบยืม</h2><span class="muted" id="recCount"></span></div>
+ <div class="filters">
+  <input id="q" type="search" placeholder="ค้นหาเลขที่ ชื่อ หน่วยงาน หรืออุปกรณ์">
+  <select id="fs"><option value="">ทุกสถานะ</option><option value="open">ยืมอยู่</option><option value="late">เกินกำหนด</option><option value="done">คืนแล้ว</option><option value="dmg">คืน-มีชำรุด/สูญหาย</option></select>
+  <button class="btn g" id="csv">ส่งออก CSV</button>
+ </div>
+ <table class="stack"><thead><tr><th>เลขที่</th><th>วันที่ยืม</th><th>ผู้ยืม</th><th>หน่วยงาน</th><th>รายการ</th><th>กำหนดคืน</th><th>วันที่คืน</th><th>สถานะ</th><th></th></tr></thead><tbody id="recList"></tbody></table>
+</section>
+
+<section class="v" id="v-items">
+ <div class="sec-h"><h2>ทะเบียนอุปกรณ์</h2><span class="muted" id="itemCount"></span></div>
+ <div class="filters" style="grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto">
+  <input id="iq" type="search" placeholder="ค้นหาเลขที่ทรัพย์สิน หรือชื่อ/รุ่น">
+  <select id="icf" aria-label="หมวดทรัพย์สิน"></select>
+  <select id="ief" aria-label="ประเภทพลังงาน"></select>
+  <select id="isf" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option>พร้อมให้ยืม</option><option>ถูกยืม</option><option>ชำรุด</option><option>ส่งซ่อม</option><option>งดให้ยืม</option><option>สูญหาย</option></select>
+  <button class="btn" type="button" id="iAdd">+ เพิ่มอุปกรณ์</button>
+ </div>
+ <div class="panel" id="iPanel" style="display:none;margin-bottom:18px">
+   <div class="sec-h"><h2 id="iTitle">เพิ่มอุปกรณ์</h2></div>
+   <form id="fItem" class="form" novalidate style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">
+    <label><span class="lbl">เลขที่ทรัพย์สิน</span><input id="i_asset" inputmode="numeric" required></label>
+    <label><span class="lbl">หมวดทรัพย์สิน</span><input id="i_cat" list="cats" required></label>
+    <label class="full"><span class="lbl">ชื่อทรัพย์สิน/รุ่น</span><input id="i_name" required></label>
+    <label><span class="lbl">ประเภทพลังงาน</span><select id="i_energy"><option>ไม่ต้องใช้พลังงาน</option><option>ไฟฟ้า</option><option>แบตเตอรี่</option><option>น้ำมันเชื้อเพลิง</option><option>ก๊าซ / แก๊สเชื้อเพลิง</option></select></label>
+    <label><span class="lbl">จำนวน</span><input id="i_qty" type="number" min="1" value="1" required></label>
+    <label><span class="lbl">สถานะ</span><select id="i_status"><option>พร้อมให้ยืม</option><option>งดให้ยืม</option><option>สูญหาย</option></select></label>
+    <label><span class="lbl">สภาพ</span><select id="i_cond"><option>พร้อมใช้</option><option>ชำรุด</option><option>ส่งซ่อม</option></select></label>
+    <label><span class="lbl">วันที่ได้มา</span><input id="i_acq" type="date"></label>
+    <div class="full"><div class="err" id="iErr"></div><div class="actions"><button class="btn r" type="submit">บันทึกอุปกรณ์</button><button class="btn g" type="button" id="iCancel">ยกเลิก</button></div></div>
+   </form>
+   <datalist id="cats"></datalist>
+ </div>
+ <div class="scroll"><table class="stack"><thead><tr><th>รหัส</th><th>เลขที่ทรัพย์สิน</th><th>ชื่อทรัพย์สิน/รุ่น</th><th>หมวด</th><th>ประเภทพลังงาน</th><th>วันที่ได้มา</th><th>สถานะ</th><th></th></tr></thead><tbody id="itemList"></tbody></table></div>
+ <div style="text-align:center;margin-top:14px"><button class="btn g" id="iMore" type="button">แสดงเพิ่ม</button></div>
+</section>
+
+<section class="v" id="v-damaged">
+ <div class="sec-h"><h2>รายงานอุปกรณ์ชำรุด / สูญหาย รอตัดจำหน่าย</h2><span class="muted" id="dmgCount"></span></div>
+ <div class="kpis" id="dmgKpis"></div>
+ <div class="filters" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto">
+  <input id="dq" type="search" placeholder="ค้นหาเลขที่ทรัพย์สิน ชื่อ ใบยืม หรือรายละเอียด">
+  <select id="dsf" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option>รอตัดจำหน่าย</option><option>ส่งซ่อม</option><option>กลับมาใช้งาน</option><option>ตัดจำหน่ายแล้ว</option></select>
+  <button class="btn g" id="dCsv" type="button">ส่งออก CSV</button>
+ </div>
+ <div class="scroll"><table class="stack"><thead><tr><th>วันที่แจ้ง</th><th>เลขที่ทรัพย์สิน</th><th>อุปกรณ์</th><th>ประเภท</th><th>รายละเอียด</th><th>จากใบยืม</th><th>สถานะ</th><th></th></tr></thead><tbody id="dmgList"></tbody></table></div>
+</section>
+
+<section class="v" id="v-design">
+ <div class="panel" id="apiPanel" style="margin-bottom:28px">
+  <div class="sec-h"><h2>เชื่อมต่อ Google Sheets</h2><span class="muted" id="apiState"></span></div>
+  <p class="hint" style="margin-top:0">วาง URL ของ Web App ที่ได้จาก Google Apps Script (ขั้นตอนอยู่ใน README ของ repo) URL นี้เก็บไว้เฉพาะในเบราว์เซอร์นี้ ไม่ถูกบันทึกลง GitHub ผู้ใช้แต่ละเครื่องต้องวาง URL เดียวกันหนึ่งครั้ง</p>
+  <div class="filters" style="grid-template-columns:minmax(0,1fr) auto auto;margin:0">
+   <input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+   <button class="btn r" id="apiSave" type="button">เชื่อมต่อ</button>
+   <button class="btn g" id="apiClear" type="button">เลิกเชื่อมต่อ</button>
+  </div>
+  <div class="actions"><button class="btn g s" id="apiSeed" type="button">ส่งข้อมูลที่แสดงอยู่ขึ้น Google Sheet (ทับข้อมูลใน Sheet)</button></div>
+ </div>
+ <div class="sec-h"><h2>ขั้นตอนการทำงาน</h2></div>
+ <div class="flow">
+  <div><b>1. ลงทะเบียนอุปกรณ์</b>กำหนดรหัส ชื่อ หมวด และจำนวนทั้งหมด</div>
+  <div><b>2. ออกใบยืม</b>กรอกข้อมูลตามแบบฟอร์ม ระบบตรวจจำนวนคงเหลือและรันเลขที่ ลำดับ/ปี พ.ศ.</div>
+  <div><b>3. ส่งมอบ</b>ดาวน์โหลดใบยืมไปพิมพ์ ให้ผู้รับมอบและผู้ส่งมอบลงนาม</div>
+  <div><b>4. ติดตาม</b>สถานะเปลี่ยนเป็น "เกินกำหนด" อัตโนมัติเมื่อเลยวันกำหนดคืน</div>
+  <div><b>5. รับคืน</b>ตรวจสภาพรายชิ้น ปกติ / ชำรุด / สูญหาย แล้วปิดใบยืม</div>
+ </div>
+ <div class="sec-h"><h2>โครงสร้างข้อมูล (จับคู่กับช่องในไฟล์ Excel)</h2></div>
+ <div class="ent">
+  <div class="panel"><h3>ใบยืม (Loan)</h3><table>
+   <tr><td>no</td><td>เลขที่เอกสาร (J4–L4) รูปแบบ 001/2569</td></tr>
+   <tr><td>date</td><td>วันที่ (J8)</td></tr>
+   <tr><td>name</td><td>ชื่อ-สกุล (A10) = ผู้รับมอบ (A21)</td></tr>
+   <tr><td>dept</td><td>หน่วยงาน (H10)</td></tr>
+   <tr><td>pos</td><td>ตำแหน่ง (A11)</td></tr>
+   <tr><td>tel</td><td>เบอร์ติดต่อ (H11)</td></tr>
+   <tr><td>wo</td><td>เลขที่ใบงานในระบบแจ้งซ่อม <span class="muted">— เพิ่มใหม่</span></td></tr><tr><td>purpose</td><td>ประสงค์จะขอยืมเพื่อ (A12)</td></tr>
+   <tr><td>staff</td><td>ผู้ส่งมอบ (H21)</td></tr>
+   <tr><td>due</td><td>กำหนดคืน <span class="muted">— เพิ่มใหม่ เพื่อติดตามการเกินกำหนด</span></td></tr>
+  </table></div>
+  <div class="panel"><h3>รายการในใบยืม (LoanLine)</h3><table>
+   <tr><td>item</td><td>อุปกรณ์ที่เลือกจากทะเบียนด้วยเลขที่ทรัพย์สิน (A13–A17)</td></tr>
+   <tr><td>qty</td><td>จำนวน</td></tr>
+   <tr><td>detail</td><td>รายละเอียดการชำรุด/สูญหาย (บันทึกตอนรับคืน)</td></tr>
+   <tr><td>cond</td><td>สภาพตอนคืน: ปกติ / ชำรุด / สูญหาย</td></tr>
+  </table>
+  <h3 style="margin-top:14px">การรับคืน (Return)</h3><table>
+   <tr><td>name</td><td>ชื่อ-สกุลผู้ส่งคืน (A26) = ผู้ส่งมอบ (H29)</td></tr>
+   <tr><td>dept</td><td>หน่วยงาน (H26)</td></tr>
+   <tr><td>date, time</td><td>วันที่และเวลาที่คืน (A27, K27)</td></tr>
+   <tr><td>staff</td><td>เจ้าหน้าที่ผู้รับมอบ (A29)</td></tr>
+  </table></div>
+  <div class="panel"><h3>อุปกรณ์ (Item) — จากไฟล์ Import_Equipment</h3><table>
+   <tr><td>no</td><td>รหัส (ลำดับ)</td></tr>
+   <tr><td>cat</td><td>หมวดทรัพย์สิน (Z160 / Z210 / Z900)</td></tr>
+   <tr><td>asset</td><td>เลขที่ทรัพย์สิน — ใช้เป็นคีย์อ้างอิงในใบยืม</td></tr>
+   <tr><td>name</td><td>ชื่อทรัพย์สิน/รุ่น</td></tr>
+   <tr><td>energy</td><td>ประเภทพลังงาน</td></tr>
+   <tr><td>qty</td><td>จำนวน</td></tr>
+   <tr><td>status</td><td>สถานะ: พร้อมให้ยืม / งดให้ยืม / สูญหาย</td></tr>
+   <tr><td>cond</td><td>สภาพ: พร้อมใช้ / ชำรุด / ส่งซ่อม</td></tr>
+   <tr><td>acq</td><td>วันที่ได้มา</td></tr>
+  </table>
+  <h3 style="margin-top:14px">กฎของระบบ</h3>
+  <ul class="rules" style="padding-left:1.2em;margin:0;font-size:15px">
+   <li>ยืมได้เมื่อสถานะ = พร้อมให้ยืม และสภาพ = พร้อมใช้ และไม่ได้ถูกยืมอยู่</li><li>รับคืนแบบชำรุด → สภาพเปลี่ยนเป็น ชำรุด อัตโนมัติ; สูญหาย → สถานะ สูญหาย</li>
+   <li>เพิ่มรายการได้มากกว่า 5 รายการ ใบยืมที่พิมพ์จะขยายบรรทัดตามจำนวน</li><li>รับคืนแบบชำรุด/สูญหาย ต้องระบุรายละเอียด และเข้ารายงานรอตัดจำหน่ายอัตโนมัติ</li>
+   <li>เลขที่เอกสารเริ่ม 001 ใหม่ทุกปี พ.ศ.</li>
+   <li>ลบอุปกรณ์ไม่ได้ถ้ามีประวัติการยืม ให้เปลี่ยนสถานะเป็น งดให้ยืม แทน</li>
+  </ul></div>
+ </div>
+</section>
+</main>
+
+<dialog id="dlg"><div class="dh"><b id="dTitle">ใบยืมอุปกรณ์</b><div class="actions" style="margin:0"><button class="btn r s" id="dPrint">พิมพ์</button><button class="btn g s" id="dDl">ดาวน์โหลด (.html)</button><button class="btn g s" id="dClose">ปิด</button></div></div><div class="paperwrap"><div class="paper" id="paper"></div></div></dialog>
+
+<div id="toast"></div>
+
+
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
