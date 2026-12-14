@@ -109,7 +109,7 @@ function renderAccess(){applyRole();refreshAccUI();migrate();
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
  box.innerHTML=list.map(([e,r])=>`<div class="acc"><span class="mono">${esc(e)}</span><select data-accrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['user','staff','admin'].map(k=>`<option value="${k}"${k===r?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
 }
-function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.hidden=!CFG.mailUrl;const s=$('#myRole');if(s)s.textContent=mode==='fb'&&user?`บัญชีนี้: ${user.email} · ${ROLE_TH[myRole()]||'-'}`:''}
+function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailUrl?'flex':'none';const s=$('#myRole');if(s)s.textContent=mode==='fb'&&user?`บัญชีนี้: ${user.email} · ${ROLE_TH[myRole()]||'-'}`:''}
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
