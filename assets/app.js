@@ -443,7 +443,7 @@ function paperHTML(l){
  ${l.wo?`<div class="l dt">เลขที่ใบงานแจ้งซ่อม ${f(l.wo,1)}</div>`:''}
  <div class="two"><div class="l">ชื่อ-สกุล ${f(l.name)}</div><div class="l">หน่วยงาน ${f(l.dept)}</div></div>
  <div class="two"><div class="l">ตำแหน่ง ${f(l.pos)}</div><div class="l">เบอร์ติดต่อ ${f(l.tel)}</div></div>
- <div class="l">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ ${f(l.purpose)} รายการดังนี้</div>
+ <div class="l pp">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ ${f(l.purpose)} รายการดังนี้</div>
  ${Array.from({length:Math.max(5,l.lines.length+(l.due?1:0))},(_,i)=>i).map(i=>`<div class="l"><span class="n">${i+1}.</span>${f(it(i))}</div>`).join('')}
  <div class="ft"><p class="pl">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
  ${sig(l.name,l.staff)}

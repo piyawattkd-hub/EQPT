@@ -190,3 +190,37 @@ ${css}
  .bar i::after{background:none!important}
  tr,.panel,.kpi{break-inside:avoid}
 }
+
+/* ---------- mobile refinements ---------- */
+@media (max-width:600px){
+ .filters{grid-template-columns:minmax(0,1fr)!important}
+ .filters .btn,.filters label{width:100%;justify-content:center}
+ #xlsx{max-width:100%;font-size:14px}
+ header h1{font-size:24px}
+ .brand img{width:38px}
+ .stat{width:100%;font-size:12.5px;padding:6px 10px}
+ nav a{padding:10px 11px}
+ main.wrap{padding-top:20px}
+ .sec-h h2{font-size:19px}
+ .kpi b{font-size:32px}
+ .bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.5em;font-size:14px}
+ dialog{max-width:100vw;max-height:100dvh;margin:0;border-radius:0;height:100dvh}
+ .dh{position:sticky;top:0;z-index:2}
+ .dh .actions{width:100%;flex-wrap:wrap}.dh .actions .btn{flex:1}
+ .paperwrap{padding:8px;max-height:calc(100dvh - 120px)}
+ .paperwrap .paper{padding:18px 14px 26px;font-size:13px}
+ .paperwrap .paper .co b{font-size:14px}.paperwrap .paper .logo{width:46px}
+ .paperwrap .paper .l{white-space:nowrap}
+ .paperwrap .paper .pp{flex-wrap:wrap;white-space:normal}.paperwrap .paper .pp .f{flex-basis:100%}
+ .paperwrap .paper .two{grid-template-columns:minmax(0,1fr)}
+ .paperwrap .paper .sg{grid-template-columns:minmax(0,1fr);gap:10px}
+ .paperwrap .paper .no .f,.paperwrap .paper .dt .f{flex:0 0 150px}
+ .paperwrap .paper .pl{text-indent:2em}
+ .rr{grid-template-columns:minmax(0,1fr)}
+ .lines td.q{width:4.5em}
+ .acc{flex-wrap:wrap}
+ #rpKpis .kpi b{font-size:28px}
+}
+@media (max-width:600px) and (min-width:0){ .gbox{padding:24px 18px} }
+
+.dh .btn.g{color:#fff;border-color:#ffffff55}.dh .btn.g:hover{background:#ffffff14}
