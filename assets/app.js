@@ -56,7 +56,7 @@ async function boot(){
  try{
   const base='https://www.gstatic.com/firebasejs/10.12.2/';
   const [A,AU,FS]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
-  const app=A.initializeApp(FB),auth=AU.getAuth(app),db=FS.getFirestore(app);fb={AU,FS,auth,db};
+  const app=A.initializeApp(FB),auth=AU.getAuth(app),db=(()=>{try{return FS.initializeFirestore(app,{localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})})}catch(e){return FS.getFirestore(app)}})();fb={AU,FS,auth,db};
   AU.getRedirectResult(auth).catch(()=>{});
   AU.onAuthStateChanged(auth,u=>{user=u;unsubs.forEach(f=>f());unsubs=[];S=emptyState();IM=IX();render();syncLabel();
    if(!u){gate(true,'เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับสิทธิ์ใช้งาน',false);return}
@@ -64,10 +64,19 @@ async function boot(){
  }catch(e){console.error(e);gate(true,'เชื่อมต่อ Firebase ไม่สำเร็จ: '+(e.message||e),false)}
 }
 function denied(err){console.error(err);if(err&&err.code==='permission-denied')gate(true,'บัญชี '+(user&&user.email)+' ยังไม่ได้รับสิทธิ์ใช้งานระบบ กรุณาติดต่อผู้ดูแล',true);else toast('อ่านข้อมูลไม่สำเร็จ: '+(err.code||err.message))}
+const RECENT_DAYS=90;let LSET={open:{},recent:{},old:{}},oldLoaded=false;
+const loanSort=(a,b)=>(a.date+a.no).localeCompare(b.date+b.no);
+function applyLoans(){const all=Object.assign({},LSET.old,LSET.recent,LSET.open);S.loans=Object.values(all).sort(loanSort);last.loans={};for(const k in all)last.loans[k]=JSON.stringify(all[k]);refresh();updOld()}
+function updOld(){const b=$('#loadOld');if(!b)return;b.hidden=mode!=='fb'||oldLoaded;const n=$('#oldNote');if(n)n.textContent=mode==='fb'&&!oldLoaded?`แสดงใบยืมที่ยังไม่คืน และใบยืมย้อนหลัง ${RECENT_DAYS} วัน`:''}
+async function loadOld(){const {FS,db}=fb;const b=$('#loadOld');b.disabled=true;b.textContent='กำลังโหลด…';
+ try{const snap=await FS.getDocs(FS.query(FS.collection(db,'loans'),FS.where('date','<',addDays(today(),-RECENT_DAYS))));LSET.old={};snap.forEach(d=>{LSET.old[d.id]=d.data()});oldLoaded=true;applyLoans();toast('โหลดใบยืมเก่าแล้ว '+snap.size+' ใบ')}
+ catch(e){toast('โหลดไม่สำเร็จ: '+(e.code||e.message))}b.disabled=false;b.textContent='โหลดใบยืมเก่ากว่า '+RECENT_DAYS+' วัน'}
 function listen(){
- const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+1)gate(false)};
+ const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+2)gate(false)};LSET={open:{},recent:{},old:{}};
  const sorter={items:(a,b)=>(+a.no||0)-(+b.no||0),loans:(a,b)=>(a.date+a.no).localeCompare(b.date+b.no),dmg:(a,b)=>(a.date||'').localeCompare(b.date||'')};
- COLS.forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
+ const since=addDays(today(),-RECENT_DAYS);
+ [['open',FS.query(FS.collection(db,'loans'),FS.where('ret','==',null))],['recent',FS.query(FS.collection(db,'loans'),FS.where('date','>=',since))]].forEach(([k,q])=>{let first=true;unsubs.push(FS.onSnapshot(q,snap=>{LSET[k]={};snap.forEach(d=>{LSET[k][d.id]=d.data()});applyLoans();if(first){first=false;seen()}},denied))});
+ ['items','dmg'].forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'config','access'),d=>{ACC=d.exists()?Object.assign({emails:[],admins:[]},d.data()):{emails:[],admins:[]};renderAccess()},()=>{}));
 }
@@ -80,7 +89,7 @@ async function save(msg){
  if(JSON.stringify(S.seq||{})!==lastMeta)ops.push(['meta','state',{seq:S.seq||{}}]);
  if(!ops.length){toast(msg);return}
  $('#sync').textContent='กำลังบันทึก…';
- try{for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>v?b.set(FS.doc(db,c,id),v):b.delete(FS.doc(db,c,id)));await b.commit()}toast(msg)}
+ try{for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>v?b.set(FS.doc(db,c,id),v):b.delete(FS.doc(db,c,id)));await b.commit()}ops.forEach(([c,id,v])=>{if(c==='loans'&&LSET.old[id]){if(v)LSET.old[id]=v;else delete LSET.old[id]}});toast(msg)}
  catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message))}
  syncLabel();
 }
@@ -401,6 +410,7 @@ markReq(document);{const t=$('#bLines').closest('div').querySelector('.lbl');if(
 $('#fBorrow').insertAdjacentHTML('afterbegin','<p class="full reqnote">ช่องที่มีเครื่องหมาย <b>*</b> จำเป็นต้องกรอก</p>');
 const tick=()=>{const d=new Date();$('#clock').textContent=d.toLocaleDateString('th-TH-u-ca-buddhist',{day:'numeric',month:'short',year:'numeric'})+' · '+pad(d.getHours())+':'+pad(d.getMinutes())};tick();setInterval(tick,30000);
 resetBorrow();route();render();
+$('#loadOld').addEventListener('click',loadOld);
 $('#gIn').addEventListener('click',async()=>{const {AU,auth}=fb;const p=new AU.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await AU.signInWithPopup(auth,p)}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')AU.signInWithRedirect(auth,p);else if(e.code!=='auth/popup-closed-by-user')toast('เข้าสู่ระบบไม่สำเร็จ: '+e.code)}});
 const signOutFn=()=>fb&&fb.AU.signOut(fb.auth);$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
 $('#xlsx').addEventListener('change',e=>{const f=e.target.files[0];if(f)importXlsx(f);e.target.value=''});
