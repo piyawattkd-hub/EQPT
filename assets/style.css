@@ -346,3 +346,19 @@ body.ro #nav a[href="#borrow"],body.ro #nav a[href="#return"],body.ro a.muted[hr
 #nav .ng-m a.on{background:linear-gradient(90deg,#f2b70524,#f2b70508);color:#fff;box-shadow:inset 3px 0 0 #f2b705}
 @media(max-width:600px){.ng-b{padding:10px 11px}.ng-b .ng-l{font-size:14px}}
 @media print{.ng-m{display:none!important}}
+/* banner */
+header .wrap{position:relative}
+header{background:radial-gradient(38% 120% at 6% 40%,#f2b7051a,transparent 70%),linear-gradient(#ffffff09 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff09 1px,transparent 1px) 0 0/24px 24px,radial-gradient(90% 160% at 100% 0,#1f6feb45,transparent 60%),linear-gradient(180deg,#0b1220,#0d1626)}
+header .wrap::before{content:"";position:absolute;right:0;top:-40px;width:min(300px,60vw);height:300px;pointer-events:none;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23f2b705' stroke-width='1.4'%3E%3Ccircle cx='50' cy='50' r='16'/%3E%3Ccircle cx='50' cy='50' r='30'/%3E%3Cpath d='M50 8v14M50 78v14M8 50h14M78 50h14M20 20l10 10M70 70l10 10M80 20 70 30M30 70 20 80'/%3E%3Ccircle cx='50' cy='50' r='44' stroke-dasharray='3 5'/%3E%3C/svg%3E") center/contain no-repeat}
+.brand{gap:18px;position:relative}
+.logo-f{position:relative;display:grid;place-items:center;padding:4px;border-radius:12px;background:linear-gradient(145deg,#ffe08a,#c8930a);box-shadow:0 0 0 1px #ffffff22,0 10px 28px -8px #f2b70577,0 0 40px -6px #f2b70540}
+.logo-f img{width:54px!important;border-radius:9px!important;padding:4px!important;background:#fff;display:block}
+.brand-t{display:flex;flex-direction:column;min-width:0;padding-left:18px;border-left:1px solid #ffffff1f}
+h1.ttl{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;line-height:1.08;letter-spacing:-.01em;font-size:clamp(28px,3.8vw,42px);font-weight:700;text-shadow:0 2px 18px #0006}
+h1.ttl .t1{color:#fff}
+h1.ttl .t2{background:linear-gradient(180deg,#fff1b8 10%,#f2b705 70%,#d49b00);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 10px #f2b70540)}
+.sub{margin:6px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;color:#9fb1cb;letter-spacing:.01em}
+.sub i{width:4px;height:4px;border-radius:50%;background:#f2b705;opacity:.8}
+@media(max-width:600px){.brand{gap:12px}.logo-f img{width:42px!important}.brand-t{padding-left:12px}h1.ttl{font-size:25px}.sub{font-size:11.5px;gap:6px}.sub i{display:none}.sub{flex-direction:column;align-items:flex-start;gap:0}}
+@media print{header .wrap::before{display:none}}
+header{overflow-x:clip}
