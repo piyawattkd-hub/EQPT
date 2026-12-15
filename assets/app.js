@@ -70,7 +70,7 @@ async function boot(){
    gate(true,'กำลังโหลดข้อมูล…',false);$('#gIn').hidden=true;listen()});
  }catch(e){console.error(e);gate(true,'เชื่อมต่อ Firebase ไม่สำเร็จ: '+(e.message||e),false)}
 }
-function denied(err){console.error(err);if(err&&err.code==='permission-denied'){gate(true,'บัญชี '+(user&&user.email)+' ยังไม่ได้รับสิทธิ์ใช้งานระบบ'+(CFG.mailUrl?' — ระบบแจ้งผู้ดูแลทางอีเมลแล้ว':' กรุณาติดต่อผู้ดูแล'),true);if(!reqSent){reqSent=true;mail('request')}}else toast('อ่านข้อมูลไม่สำเร็จ: '+(err.code||err.message))}
+function denied(err){console.error(err);if(err&&err.code==='permission-denied'){gate(true,'บัญชี '+(user&&user.email)+' ยังไม่ได้รับสิทธิ์ใช้งานระบบ'+(CFG.mailUrl?' — ระบบแจ้งผู้ดูแลทางอีเมลแล้ว':' กรุณาติดต่อผู้ดูแล'),true);if(!reqSent){reqSent=true;mail('request');writeReq()}}else toast('อ่านข้อมูลไม่สำเร็จ: '+(err.code||err.message))}
 const RECENT_DAYS=90;let LSET={open:{},recent:{},old:{}},oldLoaded=false;
 const loanSort=(a,b)=>(a.date+a.no).localeCompare(b.date+b.no);
 function applyLoans(){const all=Object.assign({},LSET.old,LSET.recent,LSET.open);S.loans=Object.values(all).sort(loanSort);last.loans={};for(const k in all)last.loans[k]=JSON.stringify(all[k]);refresh();updOld()}
@@ -87,6 +87,7 @@ function listen(){
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};s.forEach(d=>{ROLES[d.id]=d.data().role||'user'});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
+ unsubs.push(FS.onSnapshot(FS.collection(db,'requests'),s=>{REQS={};s.forEach(d=>{REQS[d.id]=d.data()});renderReqs()},()=>{REQS={};renderReqs()}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'config','access'),d=>{ACC=d.exists()?Object.assign({emails:[],admins:[]},d.data()):{emails:[],admins:[]};renderAccess()},()=>{}));
 }
 async function save(msg){
@@ -105,7 +106,7 @@ async function save(msg){
  syncLabel();
 }
 /* ---------- users (config/access) ---------- */
-function renderAccess(){applyRole();refreshAccUI();migrate();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
+function renderAccess(){applyRole();refreshAccUI();migrate();renderReqs();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
  const box=$('#accList');if(!box)return;
  if(!rolesOk){box.innerHTML='<p class="muted" style="margin:0">ระบบสิทธิ์แบบใหม่ยังไม่เปิดใช้ — กรุณา Publish กฎ Firestore ฉบับล่าสุด (ดู README) จากนั้นรายชื่อเดิมจะถูกย้ายมาให้อัตโนมัติ</p>';return}
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -115,6 +116,15 @@ function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailU
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
+let REQS={};
+function writeReq(){try{const {FS,db}=fb;if(!user)return;const em=me();FS.setDoc(FS.doc(db,'requests',em),{email:em,name:String(user.displayName||'').slice(0,100),at:new Date().toISOString(),count:FS.increment(1)},{merge:true}).catch(e=>console.warn('request',e))}catch(e){console.warn(e)}}
+function renderReqs(){const c=$('#rqCnt'),box=$('#rqList'),num=$('#rqNum');
+ const list=Object.entries(REQS).filter(([e])=>!ROLES[e]).sort((a,b)=>String(b[1].at||'').localeCompare(String(a[1].at||'')));
+ if(isAdm()&&rolesOk)Object.keys(REQS).filter(e=>ROLES[e]).forEach(e=>{try{fb.FS.deleteDoc(fb.FS.doc(fb.db,'requests',e)).catch(()=>{})}catch(_){}});
+ if(c)c.textContent=isAdm()&&list.length?list.length:'';if(num)num.textContent=list.length?`(${list.length} รายการ)`:'';
+ if(!box)return;
+ box.innerHTML=list.map(([e,r])=>`<div class="acc new"><div class="who"><b>${esc(r.name||'(ไม่ระบุชื่อ)')}</b><span class="mono">${esc(e)}</span><br><small>ล่าสุด ${thDT(r.at)} · พยายามเข้า ${esc(r.count||1)} ครั้ง</small></div><select data-rqrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['manager','user','staff','admin'].map(k=>`<option value="${k}"${k==='user'?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn r s" data-rqok="${esc(e)}" type="button">อนุมัติ</button><button class="btn g s" data-rqno="${esc(e)}" type="button">ปฏิเสธ</button></div>`).join('')||'<p class="muted" style="margin:0">ไม่มีคำขอค้างอยู่</p>'}
+async function rqDel(em){try{await fb.FS.deleteDoc(fb.FS.doc(fb.db,'requests',em));return true}catch(e){toast('ลบคำขอไม่สำเร็จ: '+(e.code||e.message));return false}}
 let mqLoaded=false;
 function thDT(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return '-';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()+543} ${p(d.getHours())}:${p(d.getMinutes())} น.`}
 async function loadQuota(){const box=$('#mqBox');if(!box)return;
@@ -538,6 +548,11 @@ $('#bkBtn').addEventListener('click',backup);
 $('#rsFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)restorePick(f);e.target.value=''});
 $('#rsGo').addEventListener('click',e=>restoreGo(e.target));
 $('#auBtn').addEventListener('click',loadAudit);$('#mqBtn').addEventListener('click',loadQuota);
+$('#rqList').addEventListener('click',async ev=>{const ok=ev.target.closest('[data-rqok]'),no=ev.target.closest('[data-rqno]');
+ if(ok){const em=ok.dataset.rqok,sel=document.querySelector(`[data-rqrole="${CSS.escape(em)}"]`),r=sel?sel.value:'user';ok.disabled=true;
+  const done=await setRole(em,r,`อนุมัติคำขอ ${em} เป็น${ROLE_TH[r]}`);if(!done){ok.disabled=false;return}await rqDel(em);
+  if(CFG.mailUrl&&$('#accMail')&&$('#accMail').checked){const res=await mail('welcome',{email:em});toast(res.ok?'อนุมัติแล้ว และส่งอีเมลแจ้ง '+em:'อนุมัติแล้ว แต่ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)}}
+ if(no){const em=no.dataset.rqno;if(!confirm('ปฏิเสธคำขอของ '+em+' ?\nถ้าเขาล็อกอินเข้ามาอีก คำขอจะขึ้นใหม่'))return;if(await rqDel(em)){audit('ปฏิเสธคำขอเข้าใช้งาน '+em);toast('ปฏิเสธคำขอ '+em+' แล้ว')}}});
 boot();
 
 })();
