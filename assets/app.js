@@ -298,7 +298,7 @@ function syncNav(){document.querySelectorAll('#nav .ng').forEach(g=>{const as=[.
 let ngOpen=null,ngT=0,ngHov=0;
 function ngClose(){if(!ngOpen)return;ngOpen.classList.remove('open');ngOpen.querySelector('.ng-b').setAttribute('aria-expanded','false');ngOpen=null}
 function ngShow(g){if(ngOpen&&ngOpen!==g)ngClose();const b=g.querySelector('.ng-b'),m=g.querySelector('.ng-m'),r=b.getBoundingClientRect();
- m.style.top=Math.round(r.bottom+4)+'px';g.classList.add('open');const w=m.offsetWidth;m.style.left=Math.round(Math.max(8,Math.min(r.left,innerWidth-w-8)))+'px';b.setAttribute('aria-expanded','true');ngOpen=g}
+ m.style.top=Math.round(r.bottom+4)+'px';g.classList.add('open');const w=m.offsetWidth;m.style.left=Math.round(Math.max(8,Math.min(r.left+(r.width-w)/2,innerWidth-w-8)))+'px';b.setAttribute('aria-expanded','true');ngOpen=g}
 document.querySelectorAll('#nav .ng').forEach(g=>{const b=g.querySelector('.ng-b');
  b.addEventListener('click',e=>{e.stopPropagation();if(ngOpen===g&&Date.now()-ngHov>700){ngClose()}else ngShow(g)});
  if(matchMedia('(hover:hover)').matches){g.addEventListener('mouseenter',()=>{clearTimeout(ngT);if(ngOpen!==g)ngHov=Date.now();ngShow(g)});g.addEventListener('mouseleave',()=>{ngT=setTimeout(()=>{if(ngOpen===g)ngClose()},180)})}

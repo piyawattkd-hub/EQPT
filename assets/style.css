@@ -433,3 +433,9 @@ header .wrap::before{display:none}
 @media(max-width:1240px){.hd-art{width:34%;opacity:.75}}
 @media(max-width:960px){.hd-art{display:none}}
 @media print{.hd-art{display:none}}
+/* nav spread evenly */
+@media(min-width:760px){
+ #nav{display:flex;gap:6px}
+ #nav>a,#nav>.ng{flex:1 1 0;min-width:0}
+ #nav>a,#nav>.ng>.ng-b{justify-content:center;width:100%}
+}
