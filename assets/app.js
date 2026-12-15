@@ -376,13 +376,13 @@ function renderDamaged(){
  const rows=[...D].reverse().filter(d=>{const it=item(d.item),l=LS(d.loan)||{};return (!f||d.status===f)&&(!q||[it.asset,it.name,l.no,l.name,l.dept,d.detail].join(' ').toLowerCase().includes(q))});
  $('#dmgCount').textContent=rows.length+' รายการ';
  const PC={'รอตัดจำหน่าย':'p-late','ส่งซ่อม':'p-open','กลับมาใช้งาน':'p-done','ตัดจำหน่ายแล้ว':'p-dmg'};
- $('#dmgList').innerHTML=rows.map(d=>{const it=item(d.item),l=LS(d.loan),A=[];
+ const canAct=isStaff();$('#dmgList').innerHTML=rows.map(d=>{const it=item(d.item),l=LS(d.loan),A=[];
   if(d.status==='รอตัดจำหน่าย'&&d.type==='ชำรุด')A.push(['repair','ส่งซ่อม','g']);
   if(d.status==='ส่งซ่อม')A.push(['fixed','ซ่อมเสร็จ','g']);
   if(d.status==='รอตัดจำหน่าย'&&d.type==='สูญหาย')A.push(['found','พบคืนแล้ว','g']);
   if(d.status==='รอตัดจำหน่าย'||d.status==='ส่งซ่อม')A.push(['wo','ตัดจำหน่าย','r']);
   if(!isStaff())A.length=0;const lg=(d.log||[]).slice(-1)[0];
-  return `<tr><td>${thD(d.date)}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(catL(it.cat))}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}${lg&&lg.by?`<div class="muted" style="font-size:11.5px">${esc(lg.a)} · ${esc(lg.by)}</div>`:''}</td><td>${A.map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
+  return `<tr><td>${thD(d.date)}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(catL(it.cat))}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}${lg&&lg.by?`<div class="muted" style="font-size:11.5px">${esc(lg.a)} · ${esc(lg.by)}</div>`:''}</td><td>${(canAct?A:[]).map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-da]');if(!t)return;
  const d=(S.dmg||[]).find(x=>x.id===t.dataset.da);if(!d)return;const it=IM[d.item],a=t.dataset.act;
