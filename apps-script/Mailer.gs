@@ -11,7 +11,7 @@ const CFG = {
   label: 'DAD-IMBOQ-EQIP',
   appUrl: 'https://piyawattkd-hub.github.io/EQPT/',
   projectId: 'dad-imboq-eqip',
-  apiKey: 'AIzaSyA78csh1VrYRLDCfZfEj8Q0Q3UivNZXS8U',
+  apiKey: 'ใส่ Mailer key ที่นี่',           // API key แยกสำหรับ mailer (จำกัดเฉพาะ Identity Toolkit API) — อย่า commit ค่าจริง
   owners: ['piyawat.tkd@gmail.com'],          // ผู้ดูแลหลัก (ตรงกับ firestore.rules)
   notifyTo: ['piyawat.tkd@gmail.com']         // ผู้รับแจ้งเมื่อมีคนขอเข้าใช้งาน
 };
