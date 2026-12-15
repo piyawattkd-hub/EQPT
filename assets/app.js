@@ -13,7 +13,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 
 const CFG=window.EQPT_CONFIG||{},LSK='eqpt-state-v1',FB=CFG.firebase&&CFG.firebase.apiKey?CFG.firebase:null,COLS=['items','loans','dmg'];
 const OWN=(CFG.owners||[]).map(x=>String(x).toLowerCase());
-let MYROLE='',ROLES={},rolesOk=false,rolesDenied=false,migrated=false;
+let MYROLE='',ROLES={},NAMES={},rolesOk=false,rolesDenied=false,migrated=false;
 let mode=FB?'fb':'local',fb=null,user=null,ACC={emails:[],admins:[]},last={items:{},loans:{},dmg:{}},lastMeta='',unsubs=[];
 let S={sample:false,updated:0,version:0,seq:{},items:[],loans:[],dmg:[]};
 function normalize(){if(S.master)applyMaster(S.master);S.items=S.items||[];S.loans=S.loans||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
@@ -95,7 +95,7 @@ function listen(){
  ['items','dmg'].forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
- unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};s.forEach(d=>{ROLES[d.id]=d.data().role||'user'});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
+ unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};NAMES={};s.forEach(d=>{const v=d.data();ROLES[d.id]=v.role||'user';NAMES[d.id]=String(v.name||'')});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'master','lists'),d=>{applyMaster(d.exists()?d.data():null);refresh()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'meta','backup'),d=>{LASTBK=d.exists()?d.data():null;bkLoaded=true;renderBk()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'requests'),s=>{REQS={};s.forEach(d=>{REQS[d.id]=d.data()});renderReqs()},()=>{REQS={};renderReqs()}));
@@ -121,9 +121,9 @@ function renderAccess(){applyRole();applyRoleNav();refreshAccUI();migrate();rend
  const box=$('#accList');if(!box)return;
  if(!rolesOk){box.innerHTML='<p class="muted" style="margin:0">ระบบสิทธิ์แบบใหม่ยังไม่เปิดใช้ — กรุณา Publish กฎ Firestore ฉบับล่าสุด (ดู README) จากนั้นรายชื่อเดิมจะถูกย้ายมาให้อัตโนมัติ</p>';return}
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
- box.innerHTML=list.map(([e,r])=>`<div class="acc"><span class="mono">${esc(e)}</span><select data-accrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['manager','user','staff','admin'].map(k=>`<option value="${k}"${k===r?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
+ box.innerHTML=list.map(([e,r])=>`<div class="acc"><input class="acc-n" data-accname="${esc(e)}" value="${esc(NAMES[e]||'')}" placeholder="ใส่ชื่อ-สกุล" aria-label="ชื่อผู้ใช้ ${esc(e)}" maxlength="100" autocomplete="off"><span class="mono acc-e">${esc(e)}</span><select data-accrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['manager','user','staff','admin'].map(k=>`<option value="${k}"${k===r?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn g s" data-accdel="${esc(e)}" type="button">ลบ</button></div>`).join('')||'<p class="muted" style="margin:0">ยังไม่มีรายชื่อ (เจ้าของโปรเจกต์ใช้งานได้เสมอ)</p>';
 }
-function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailUrl?'flex':'none';const s=$('#myRole');if(s)s.textContent=mode==='fb'&&user?`บัญชีนี้: ${user.email} · ${ROLE_TH[myRole()]||'-'}`:''}
+function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailUrl?'flex':'none';const s=$('#myRole');if(s)s.textContent=mode==='fb'&&user?`บัญชีนี้: ${NAMES[me()]?NAMES[me()]+' · ':''}${user.email} · ${ROLE_TH[myRole()]||'-'}`:''}
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
@@ -196,7 +196,7 @@ async function loadQuota(){const box=$('#mqBox');if(!box)return;
  <div class="kpi">ส่งแล้ววันนี้<b>${esc(r.sentToday)}</b>ฉบับ</div>
  <div class="kpi">แจ้งผู้ขอเข้าใช้วันนี้<b>${esc(r.requestsToday)}</b>จาก ${esc(r.requestCap)} ฉบับ</div>
  <p class="muted full" style="margin:0">บัญชีส่งเมล: <b>${esc(r.sender||'-')}</b> · ส่งล่าสุด: ${thDT(r.lastSent)} · ตรวจเมื่อ ${thDT(new Date().toISOString())}</p>`}
-async function setRole(email,role,msg){try{const {FS,db}=fb;if(role)await FS.setDoc(FS.doc(db,'roles',email),{role,by:me(),at:new Date().toISOString()});else await FS.deleteDoc(FS.doc(db,'roles',email));audit(msg);toast(msg);return true}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
+async function setRole(email,role,msg,name){try{const {FS,db}=fb;if(role){const d={role,by:me(),at:new Date().toISOString()};if(name!=null)d.name=String(name).trim().slice(0,100);await FS.setDoc(FS.doc(db,'roles',email),d,{merge:true})}else await FS.deleteDoc(FS.doc(db,'roles',email));audit(msg);toast(msg);return true}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
 async function migrate(){if(migrated||!rolesOk||!isAdm())return;const em=(ACC.emails||[]).map(x=>String(x).toLowerCase()).filter(e=>!ROLES[e]);if(!em.length)return;migrated=true;
  const ad=new Set((ACC.admins||[]).map(x=>String(x).toLowerCase()));const {FS,db}=fb,b=FS.writeBatch(db);em.forEach(e=>b.set(FS.doc(db,'roles',e),{role:ad.has(e)?'admin':'staff',by:me(),at:new Date().toISOString()}));
  try{await b.commit();toast('ย้ายรายชื่อผู้ใช้เดิม '+em.length+' คน เข้าระบบสิทธิ์ใหม่แล้ว (ตั้งเป็นเจ้าหน้าที่พัสดุไว้ก่อน)')}catch(e){migrated=false}}
@@ -623,9 +623,13 @@ $('#gIn').addEventListener('click',async()=>{const {AU,auth}=fb;const p=new AU.G
 const signOutFn=async()=>{if(!fb)return;try{await fb.AU.signOut(fb.auth)}catch(e){}try{await fb.FS.terminate(fb.db);await fb.FS.clearIndexedDbPersistence(fb.db)}catch(e){}try{localStorage.removeItem(LSK)}catch(e){}location.reload()};$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
 $('#xlsx').addEventListener('change',e=>{const f=e.target.files[0];if(f)importXlsx(f);e.target.value=''});
 $('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('รูปแบบอีเมลไม่ถูกต้อง');return}
- if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked;$('#accEmail').value='';setRole(em,r,`เพิ่ม ${em} เป็น${ROLE_TH[r]}`).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});
+ if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked,nm=$('#accName').value.trim();$('#accEmail').value='';$('#accName').value='';setRole(em,r,`เพิ่ม ${nm?nm+' ('+em+')':em} เป็น${ROLE_TH[r]}`,nm).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-accrole]');if(!t)return;const em=t.dataset.accrole;
  if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
+function saveName(t){const em=t.dataset.accname,v=t.value.trim();if(v===(NAMES[em]||''))return;if(!isAdm()){toast('เฉพาะผู้ดูแลระบบ');t.value=NAMES[em]||'';return}
+ const {FS,db}=fb;FS.setDoc(FS.doc(db,'roles',em),{name:v.slice(0,100),by:me(),at:new Date().toISOString()},{merge:true}).then(()=>{NAMES[em]=v;audit(`ตั้งชื่อผู้ใช้ ${em} เป็น "${v}"`);toast('บันทึกชื่อแล้ว')}).catch(e=>{toast('บันทึกไม่สำเร็จ: '+(e.code||e.message));t.value=NAMES[em]||''})}
+document.addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('[data-accname]');if(t)saveName(t)});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-accname]');if(t&&e.key==='Enter'){e.preventDefault();t.blur()}if(t&&e.key==='Escape'){t.value=NAMES[t.dataset.accname]||'';t.blur()}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel;
  if(!t.dataset.sure){t.dataset.sure=1;t.textContent='ยืนยัน?';return}setRole(em,'',`ลบสิทธิ์ ${em}`)});
 $('#bkBtn').addEventListener('click',backup);
@@ -645,7 +649,7 @@ $('#rsGo').addEventListener('click',e=>restoreGo(e.target));
 $('#auBtn').addEventListener('click',loadAudit);$('#mqBtn').addEventListener('click',loadQuota);
 $('#rqList').addEventListener('click',async ev=>{const ok=ev.target.closest('[data-rqok]'),no=ev.target.closest('[data-rqno]');
  if(ok){const em=ok.dataset.rqok,sel=document.querySelector(`[data-rqrole="${CSS.escape(em)}"]`),r=sel?sel.value:'user';ok.disabled=true;
-  const done=await setRole(em,r,`อนุมัติคำขอ ${em} เป็น${ROLE_TH[r]}`);if(!done){ok.disabled=false;return}await rqDel(em);
+  const done=await setRole(em,r,`อนุมัติคำขอ ${em} เป็น${ROLE_TH[r]}`,(REQS[em]&&REQS[em].name)||'');if(!done){ok.disabled=false;return}await rqDel(em);
   if(CFG.mailUrl&&$('#accMail')&&$('#accMail').checked){const res=await mail('welcome',{email:em});toast(res.ok?'อนุมัติแล้ว และส่งอีเมลแจ้ง '+em:'อนุมัติแล้ว แต่ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)}}
  if(no){const em=no.dataset.rqno;if(!confirm('ปฏิเสธคำขอของ '+em+' ?\nถ้าเขาล็อกอินเข้ามาอีก คำขอจะขึ้นใหม่'))return;if(await rqDel(em)){audit('ปฏิเสธคำขอเข้าใช้งาน '+em);toast('ปฏิเสธคำขอ '+em+' แล้ว')}}});
 boot();

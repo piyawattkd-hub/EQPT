@@ -389,3 +389,12 @@ header{overflow-x:clip}
 #busy[hidden]{display:none}
 #busy svg{width:20px;height:20px;fill:none;stroke:#f2b705;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:ldrSpin 1s linear infinite}
 @media print{#ldr,#busy{display:none!important}}
+.acc-add{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto auto auto!important}
+@media(max-width:900px){.acc-add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
+@media(max-width:480px){.acc-add{grid-template-columns:minmax(0,1fr)!important}}
+.acc .acc-n{flex:0 1 230px;min-width:120px;min-height:36px!important;padding:5px 10px!important;font-size:14.5px;font-weight:500;background:transparent;border-color:transparent}
+.acc .acc-n:hover{border-color:var(--ln)}
+.acc .acc-n:focus{background:var(--pn);border-color:var(--sl)}
+.acc .acc-n:placeholder-shown{border:1px dashed var(--ln)}
+.acc .acc-e{flex:1;color:var(--mut);font-size:13.5px}
+@media(max-width:600px){.acc{flex-wrap:wrap}.acc .acc-n{flex:1 1 100%}.acc .acc-e{flex:1 1 100%;padding-left:4px}}
