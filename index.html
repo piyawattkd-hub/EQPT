@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=16">
+<link rel="stylesheet" href="assets/style.css?v=17">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -186,53 +186,18 @@
  <div class="flow">
   <div><b>1. ลงทะเบียนอุปกรณ์</b>กำหนดรหัส ชื่อ หมวด และจำนวนทั้งหมด</div>
   <div><b>2. ออกใบยืม</b>กรอกข้อมูลตามแบบฟอร์ม ระบบตรวจจำนวนคงเหลือและรันเลขที่ ลำดับ/ปี พ.ศ.</div>
-  <div><b>3. ส่งมอบ</b>ดาวน์โหลดใบยืมไปพิมพ์ ให้ผู้รับมอบและผู้ส่งมอบลงนาม</div>
+  <div><b>3. ส่งมอบ</b>พิมพ์ใบยืม ให้ผู้รับมอบและผู้ส่งมอบลงนาม</div>
   <div><b>4. ติดตาม</b>สถานะเปลี่ยนเป็น "เกินกำหนด" อัตโนมัติเมื่อเลยวันกำหนดคืน</div>
   <div><b>5. รับคืน</b>ตรวจสภาพรายชิ้น ปกติ / ชำรุด / สูญหาย แล้วปิดใบยืม</div>
  </div>
- <div class="sec-h"><h2>โครงสร้างข้อมูล (จับคู่กับช่องในไฟล์ Excel)</h2></div>
- <div class="ent">
-  <div class="panel"><h3>ใบยืม (Loan)</h3><table>
-   <tr><td>no</td><td>เลขที่เอกสาร (J4–L4) รูปแบบ 001/2569</td></tr>
-   <tr><td>date</td><td>วันที่ (J8)</td></tr>
-   <tr><td>name</td><td>ชื่อ-สกุล (A10) = ผู้รับมอบ (A21)</td></tr>
-   <tr><td>dept</td><td>หน่วยงาน (H10)</td></tr>
-   <tr><td>pos</td><td>ตำแหน่ง (A11)</td></tr>
-   <tr><td>tel</td><td>เบอร์ติดต่อ (H11)</td></tr>
-   <tr><td>wo</td><td>เลขที่ใบงานในระบบแจ้งซ่อม <span class="muted">— เพิ่มใหม่</span></td></tr><tr><td>purpose</td><td>ประสงค์จะขอยืมเพื่อ (A12)</td></tr>
-   <tr><td>staff</td><td>ผู้ส่งมอบ (H21)</td></tr>
-   <tr><td>due</td><td>กำหนดคืน <span class="muted">— เพิ่มใหม่ เพื่อติดตามการเกินกำหนด</span></td></tr>
-  </table></div>
-  <div class="panel"><h3>รายการในใบยืม (LoanLine)</h3><table>
-   <tr><td>item</td><td>อุปกรณ์ที่เลือกจากทะเบียนด้วยเลขที่ทรัพย์สิน (A13–A17)</td></tr>
-   <tr><td>qty</td><td>จำนวน</td></tr>
-   <tr><td>detail</td><td>รายละเอียดการชำรุด/สูญหาย (บันทึกตอนรับคืน)</td></tr>
-   <tr><td>cond</td><td>สภาพตอนคืน: ปกติ / ชำรุด / สูญหาย</td></tr>
-  </table>
-  <h3 style="margin-top:14px">การรับคืน (Return)</h3><table>
-   <tr><td>name</td><td>ชื่อ-สกุลผู้ส่งคืน (A26) = ผู้ส่งมอบ (H29)</td></tr>
-   <tr><td>dept</td><td>หน่วยงาน (H26)</td></tr>
-   <tr><td>date, time</td><td>วันที่และเวลาที่คืน (A27, K27)</td></tr>
-   <tr><td>staff</td><td>เจ้าหน้าที่ผู้รับมอบ (A29)</td></tr>
-  </table></div>
-  <div class="panel"><h3>อุปกรณ์ (Item) — จากไฟล์ Import_Equipment</h3><table>
-   <tr><td>no</td><td>รหัส (ลำดับ)</td></tr>
-   <tr><td>cat</td><td>หมวดทรัพย์สิน (Z160 / Z210 / Z900)</td></tr>
-   <tr><td>asset</td><td>เลขที่ทรัพย์สิน — ใช้เป็นคีย์อ้างอิงในใบยืม</td></tr>
-   <tr><td>name</td><td>ชื่อทรัพย์สิน/รุ่น</td></tr>
-   <tr><td>energy</td><td>ประเภทพลังงาน</td></tr>
-   <tr><td>qty</td><td>จำนวน</td></tr>
-   <tr><td>status</td><td>สถานะ: พร้อมให้ยืม / งดให้ยืม / สูญหาย</td></tr>
-   <tr><td>cond</td><td>สภาพ: พร้อมใช้ / ชำรุด / ส่งซ่อม</td></tr>
-   <tr><td>acq</td><td>วันที่ได้มา</td></tr>
-  </table>
-  <h3 style="margin-top:14px">กฎของระบบ</h3>
+ <div class="sec-h" style="margin-top:22px"><h2>กฎของระบบ</h2></div>
+ <div class="panel">
   <ul class="rules" style="padding-left:1.2em;margin:0;font-size:15px">
    <li>ยืมได้เมื่อสถานะ = พร้อมให้ยืม และสภาพ = พร้อมใช้ และไม่ได้ถูกยืมอยู่</li><li>รับคืนแบบชำรุด → สภาพเปลี่ยนเป็น ชำรุด อัตโนมัติ; สูญหาย → สถานะ สูญหาย</li>
    <li>เพิ่มรายการได้มากกว่า 5 รายการ ใบยืมที่พิมพ์จะขยายบรรทัดตามจำนวน</li><li>รับคืนแบบชำรุด/สูญหาย ต้องระบุรายละเอียด และเข้ารายงานรอตัดจำหน่ายอัตโนมัติ</li>
    <li>เลขที่เอกสารเริ่ม 001 ใหม่ทุกปี พ.ศ.</li>
    <li>ลบอุปกรณ์ไม่ได้ถ้ามีประวัติการยืม ให้เปลี่ยนสถานะเป็น งดให้ยืม แทน</li>
-  </ul></div>
+  </ul>
  </div>
 </section>
 </main>
