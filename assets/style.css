@@ -426,3 +426,10 @@ input.locked{background:repeating-linear-gradient(-45deg,transparent 0 8px,light
 tr.is-new td{background:color-mix(in srgb,var(--red) 6%,transparent)}
 .logo-f{padding:2px;border-radius:11px;box-shadow:0 0 0 1px #ffffff1a,0 8px 22px -10px #f2b70566,0 0 28px -10px #f2b70540}
 .logo-f img{border-radius:9px!important}
+/* banner line-art */
+header .wrap::before{display:none}
+.hd-art{position:absolute;right:0;top:6px;height:150px;width:min(660px,52%);pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);mask-image:linear-gradient(90deg,transparent,#000 18%)}
+.top{position:relative;z-index:1}
+@media(max-width:1240px){.hd-art{width:34%;opacity:.75}}
+@media(max-width:960px){.hd-art{display:none}}
+@media print{.hd-art{display:none}}
