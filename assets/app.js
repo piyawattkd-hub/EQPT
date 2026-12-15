@@ -417,12 +417,43 @@ function renderItems(){
 
 /* ---------- borrow ---------- */
 let OPTS='';
-function lockDup(){const sel=[...document.querySelectorAll('.bi')],used=sel.map(e=>e.value);sel.forEach((e,k)=>e.querySelectorAll('option[value]').forEach(o=>{if(!o.value)return;const it=IM[o.value];const dup=used.some((u,j)=>j!==k&&u===o.value&&it&&it.qty<=1);o.disabled=!(avail(o.value)>0)||dup}))}
+function bsText(id){const i=IM[id];return i?`${i.asset} · ${i.name}`:''}
+function syncBs(){document.querySelectorAll('#bLines tr').forEach(tr=>{const s=tr.querySelector('.bi'),b=tr.querySelector('.bs'),x=tr.querySelector('.bs-x');if(!s||!b)return;if(document.activeElement!==b)b.value=bsText(s.value);b.classList.toggle('has',!!s.value);if(x)x.hidden=!s.value})}
+function lockDup(){const sel=[...document.querySelectorAll('.bi')],used=sel.map(e=>e.value);sel.forEach((e,k)=>e.querySelectorAll('option[value]').forEach(o=>{if(!o.value)return;const it=IM[o.value];const dup=used.some((u,j)=>j!==k&&u===o.value&&it&&it.qty<=1);o.disabled=!(avail(o.value)>0)||dup}));syncBs()}
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('bi'))lockDup()});
-const lineRow=n=>`<tr><td>${n}.</td><td><select class="bi" aria-label="อุปกรณ์ลำดับ ${n}">${OPTS}</select></td><td class="q"><input class="bq" type="number" min="1" value="1" aria-label="จำนวน" autocomplete="off"></td><td class="x"><button type="button" class="btn g s rmLine" aria-label="ลบรายการ">×</button></td></tr>`;
+const lineRow=n=>`<tr><td>${n}.</td><td class="bcell"><div class="bsw"><svg class="bs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="bs" type="text" placeholder="ค้นหา: เลขที่ ชื่อ หรือรุ่น…" aria-label="ค้นหาอุปกรณ์ลำดับ ${n}" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"><button type="button" class="bs-x" tabindex="-1" aria-label="ล้าง" hidden>×</button></div><select class="bi" hidden aria-hidden="true" tabindex="-1">${OPTS}</select></td><td class="q"><input class="bq" type="number" min="1" value="1" aria-label="จำนวน" autocomplete="off"></td><td class="x"><button type="button" class="btn g s rmLine" aria-label="ลบรายการ">×</button></td></tr>`;
 function setLines(n){$('#bLines').innerHTML=Array.from({length:n},(_,i)=>lineRow(i+1)).join('');lockDup()}
 setLines(5);
 $('#addLine').addEventListener('click',()=>{const tb=$('#bLines'),n=tb.rows.length+1;tb.insertAdjacentHTML('beforeend',lineRow(n));lockDup();tb.rows[n-1].querySelector('.bi').focus()});
+/* ---------- searchable item picker ---------- */
+let bsCur=null,bsIdx=-1,bsHits=[];
+const bsList=document.createElement('div');bsList.className='bsl';bsList.setAttribute('role','listbox');bsList.hidden=true;document.body.appendChild(bsList);
+function bsPlace(){if(!bsCur)return;const r=bsCur.getBoundingClientRect(),h=Math.min(360,innerHeight-r.bottom-12),up=h<180&&r.top>260;bsList.style.left=Math.round(r.left)+'px';bsList.style.width=Math.max(Math.round(r.width),300)+'px';if(up){bsList.style.top='';bsList.style.bottom=Math.round(innerHeight-r.top+4)+'px';bsList.style.maxHeight=Math.min(360,r.top-12)+'px'}else{bsList.style.bottom='';bsList.style.top=Math.round(r.bottom+4)+'px';bsList.style.maxHeight=Math.max(160,h)+'px'}}
+function bsOpen(inp){bsCur=inp;inp.setAttribute('aria-expanded','true');bsFilter();bsList.hidden=false;bsPlace()}
+function bsClose(){if(!bsCur)return;const tr=bsCur.closest('tr'),s=tr&&tr.querySelector('.bi');bsCur.setAttribute('aria-expanded','false');if(s){if(!bsCur.value.trim()&&s.value){s.value='';lockDup();render()}else bsCur.value=bsText(s.value)}bsList.hidden=true;bsCur=null;bsIdx=-1}
+function bsFilter(){const tr=bsCur.closest('tr'),sel=tr.querySelector('.bi'),raw=bsCur.value.trim(),q=(raw===bsText(sel.value)?'':raw).toLowerCase().split(/\s+/).filter(Boolean);
+ const dis={};sel.querySelectorAll('option[value]').forEach(o=>{if(o.value)dis[o.value]=o.disabled});
+ const items=S.items.filter(i=>{if(!q.length)return true;const h=[i.asset,i.name,i.cat,CAT_TH[i.cat]||'',i.energy].join(' ').toLowerCase();return q.every(w=>h.includes(w))})
+  .sort((a,b)=>(dis[a.id]?1:0)-(dis[b.id]?1:0)||String(a.cat).localeCompare(String(b.cat))||a.name.localeCompare(b.name,'th')||String(a.asset).localeCompare(String(b.asset)));
+ const ok=items.filter(i=>!dis[i.id]).length;bsHits=items.slice(0,80);bsIdx=bsHits.findIndex(i=>!dis[i.id]);
+ const hl=s=>{let h=esc(s);q.forEach(w=>{const k=esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');h=h.replace(new RegExp(k,'gi'),m=>`<mark>${m}</mark>`)});return h};
+ let last='';bsList.innerHTML=`<div class="bsl-h">${q.length?`พบ ${items.length} รายการ · พร้อมให้ยืม ${ok}`:`อุปกรณ์ทั้งหมด ${items.length} รายการ · พร้อมให้ยืม ${ok}`}${items.length>80?' · แสดง 80 รายการแรก พิมพ์เพิ่มเพื่อกรอง':''}</div>`+
+  (bsHits.map((i,k)=>{const d=dis[i.id],g=i.cat!==last?(last=i.cat,`<div class="bsl-g">${esc(catL(i.cat))}</div>`):'';const st=d?(avail(i.id)>0?'เลือกแล้วในบรรทัดอื่น':itemState(i)):`พร้อม ${avail(i.id)}`;
+   return g+`<div class="bsl-o${d?' dis':''}${k===bsIdx?' act':''}" role="option" data-k="${k}" aria-disabled="${d}"><span class="a mono">${hl(String(i.asset))}</span><span class="n">${hl(i.name)}</span><span class="s ${d?'':'ok'}">${esc(st)}</span></div>`}).join('')||'<div class="bsl-e">ไม่พบอุปกรณ์ที่ตรงกับคำค้น</div>')}
+function bsMark(){bsList.querySelectorAll('.bsl-o').forEach(o=>o.classList.toggle('act',+o.dataset.k===bsIdx));const a=bsList.querySelector('.bsl-o.act');if(a)a.scrollIntoView({block:'nearest'})}
+function bsPick(k){const it=bsHits[k];if(!it||!bsCur)return;const tr=bsCur.closest('tr'),s=tr.querySelector('.bi'),o=[...s.options].find(o=>o.value===it.id);if(!o||o.disabled)return;s.value=it.id;const inp=bsCur;inp.value=bsText(it.id);bsList.hidden=true;bsCur=null;inp.setAttribute('aria-expanded','false');lockDup();render();const q=tr.querySelector('.bq');if(q){q.focus();q.select()}}
+$('#bLines').addEventListener('focusin',e=>{const b=e.target.closest('.bs');if(b){b.select();bsOpen(b)}});
+$('#bLines').addEventListener('input',e=>{const b=e.target.closest('.bs');if(b){if(bsCur!==b)bsOpen(b);else{bsFilter();bsPlace()}}});
+$('#bLines').addEventListener('keydown',e=>{const b=e.target.closest('.bs');if(!b||!bsCur)return;const n=bsHits.length;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const dir=e.key==='ArrowDown'?1:-1;for(let s=0;s<n;s++){bsIdx=(bsIdx+dir+n)%n;if(!bsList.querySelector(`.bsl-o[data-k="${bsIdx}"]`).classList.contains('dis'))break}bsMark()}
+ else if(e.key==='Enter'){e.preventDefault();if(bsIdx>=0)bsPick(bsIdx)}
+ else if(e.key==='Escape'){e.preventDefault();b.value=bsText(b.closest('tr').querySelector('.bi').value);bsClose();b.blur()}
+ else if(e.key==='Tab')bsClose()});
+$('#bLines').addEventListener('focusout',e=>{const b=e.target.closest('.bs');if(b&&bsCur===b)setTimeout(()=>{if(bsCur===b&&document.activeElement!==b)bsClose()},120)});
+$('#bLines').addEventListener('click',e=>{const x=e.target.closest('.bs-x');if(!x)return;const tr=x.closest('tr');tr.querySelector('.bi').value='';const b=tr.querySelector('.bs');b.value='';lockDup();render();b.focus()});
+bsList.addEventListener('mousedown',e=>e.preventDefault());
+bsList.addEventListener('click',e=>{const o=e.target.closest('.bsl-o');if(o&&!o.classList.contains('dis'))bsPick(+o.dataset.k)});
+addEventListener('resize',bsPlace);addEventListener('scroll',bsPlace,{passive:true});
 $('#bLines').addEventListener('click',e=>{const b=e.target.closest('.rmLine');if(!b)return;const tb=$('#bLines');if(tb.rows.length<=1){b.closest('tr').querySelector('.bi').value='';lockDup();return}b.closest('tr').remove();[...tb.rows].forEach((r,i)=>{r.cells[0].textContent=(i+1)+'.'});lockDup()});
 function resetBorrow(){$('#b_date').value=today();$('#b_due').value=addDays(today(),3);$('#bErr').textContent='';syncDP()}
 $('#fBorrow').addEventListener('reset',()=>setTimeout(()=>{setSelfStaff();setLines(5);resetBorrow();render()}));
