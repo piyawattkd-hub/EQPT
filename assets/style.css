@@ -434,8 +434,24 @@ header .wrap::before{display:none}
 @media(max-width:960px){.hd-art{display:none}}
 @media print{.hd-art{display:none}}
 /* nav spread evenly */
-@media(min-width:760px){
+@media(min-width:1000px){
  #nav{display:flex;gap:6px}
  #nav>a,#nav>.ng{flex:1 1 0;min-width:0}
  #nav>a,#nav>.ng>.ng-b{justify-content:center;width:100%}
+}
+@media(min-width:700px) and (max-width:999.98px){
+ #nav{display:flex;justify-content:space-between;gap:2px}
+ #nav>a,#nav>.ng>.ng-b{padding:10px 10px;gap:6px}
+}
+/* responsive polish */
+@media(min-width:601px) and (max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){
+ #bLines tr{display:grid;grid-template-columns:26px minmax(0,1fr) 48px;gap:6px 8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--ln)}
+ #bLines td{padding:0!important;width:auto!important}
+ #bLines td:first-child{grid-row:1/3;align-self:start;padding-top:12px!important}
+ #bLines td.bcell{grid-column:2/4}
+ #bLines td.q{grid-column:2}#bLines td.q .bq{max-width:130px}
+ #bLines td.x{grid-column:3;justify-self:end}
+ #addLine{margin-left:34px}
+ .ms-list li.cat{flex-wrap:wrap;row-gap:6px}.ms-list li.cat .ms-cn{order:5;flex:1 1 100%}.ms-list li.cat .ms-code{flex:1}
 }
