@@ -424,3 +424,5 @@ input.locked{background:repeating-linear-gradient(-45deg,transparent 0 8px,light
 .new-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font:600 11px/1.6 var(--sans,inherit);vertical-align:middle;animation:newPulse 1.6s ease-in-out 3}
 @keyframes newPulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 25%,transparent)}}
 tr.is-new td{background:color-mix(in srgb,var(--red) 6%,transparent)}
+.logo-f{padding:2px;border-radius:11px;box-shadow:0 0 0 1px #ffffff1a,0 8px 22px -10px #f2b70566,0 0 28px -10px #f2b70540}
+.logo-f img{border-radius:9px!important}
