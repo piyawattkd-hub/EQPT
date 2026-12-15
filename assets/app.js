@@ -28,6 +28,8 @@ const avail=id=>{const i=IM[id];return !i||i.status!=='พร้อมให้�
 const itemState=i=>out(i.id)?'ถูกยืม':i.status!=='พร้อมให้ยืม'?i.status:i.cond!=='พร้อมใช้'?i.cond:'พร้อมให้ยืม';
 const EI={'ไฟฟ้า':'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','แบตเตอรี่':'<rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21 10.5v3M7 10v4M10.5 10v4"/>','น้ำมันเชื้อเพลิง':'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','ก๊าซ / แก๊สเชื้อเพลิง':'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 10 6 12.5 6 15a6 6 0 0 0 6 6z"/>','ไม่ต้องใช้พลังงาน':'<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3.5 16.5a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>'};
 const ico=n=>EI[n]?`<svg class="ei" viewBox="0 0 24 24" aria-hidden="true">${EI[n]}</svg>`:'';
+const CAT_TH={Z210:'เครื่องมือและอุปกรณ์ช่าง',Z900:'ทรัพย์สินมูลค่าต่ำ/เครื่องมือย่อย',Z160:'เครื่องใช้สำนักงานและอุปกรณ์ทั่วไป'};
+const catL=c=>{const n=CAT_TH[String(c||'').trim().toUpperCase()];return n?`${c} · ${n}`:String(c||'')};
 const SP={'จำหน่ายแล้ว':'p-late','งดให้ยืม':'p-dmg','พร้อมให้ยืม':'p-done','ถูกยืม':'p-open','ชำรุด':'p-dmg','ส่งซ่อม':'p-dmg','สูญหาย':'p-late'};
 const status=l=>l.ret?(l.lines.some(x=>x.cond==='dmg'||x.cond==='lost')?'dmg':'done'):(l.due<today()?'late':'open');
 const ST={open:['ยืมอยู่','p-open'],late:['เกินกำหนด','p-late'],done:['คืนแล้ว','p-done'],dmg:['คืน-มีชำรุด/สูญหาย','p-dmg']};
@@ -247,15 +249,15 @@ function render(){
  $('#sampleNote').style.display=S.sample?'':'none';
  const ord=[...open].sort((a,b)=>a.due.localeCompare(b.due));
  $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${esc(l.id)}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:(()=>{const n=-lateDays(l);return n<=2?`<div style="color:var(--warn);font-size:13px;font-weight:600">${n===0?'ครบกำหนดวันนี้':'ครบกำหนดใน '+n+' วัน'}</div>`:''})()}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
- const grp=key=>{const g={};S.items.forEach(i=>{const k=i[key]||'-';g[k]=g[k]||{t:0,o:0,a:0};g[k].t+=i.qty;g[k].o+=out(i.id);g[k].a+=avail(i.id)});return Object.entries(g).sort((x,y)=>y[1].t-x[1].t).map(([k,v])=>`<div class="bar"><span>${key==='energy'?ico(k):''}${esc(k)}</span><i><s style="width:${(v.a+v.o)/v.t*100}%"></s><u style="width:${v.o/v.t*100}%"></u></i><span style="text-align:right">${v.a} / ${v.t}</span></div>`).join('')||'<p class="muted">ยังไม่มีอุปกรณ์</p>'};
+ const grp=key=>{const g={};S.items.forEach(i=>{const k=i[key]||'-';g[k]=g[k]||{t:0,o:0,a:0};g[k].t+=i.qty;g[k].o+=out(i.id);g[k].a+=avail(i.id)});return Object.entries(g).sort((x,y)=>y[1].t-x[1].t).map(([k,v])=>`<div class="bar"><span>${key==='energy'?ico(k):''}${esc(key==='cat'?catL(k):k)}</span><i><s style="width:${(v.a+v.o)/v.t*100}%"></s><u style="width:${v.o/v.t*100}%"></u></i><span style="text-align:right">${v.a} / ${v.t}</span></div>`).join('')||'<p class="muted">ยังไม่มีอุปกรณ์</p>'};
  $('#stockBars').innerHTML=grp('cat');$('#energyBars').innerHTML=grp('energy');
  // borrow
  const y=be($('#b_date').value||today());$('#nextNo').textContent=String((S.seq[y]||0)+1).padStart(3,'0')+'/'+y;
  const cats=[...new Set(S.items.map(i=>i.cat))].sort();
- OPTS='<option value="">— เลือกอุปกรณ์ —</option>'+cats.map(c=>{const g=S.items.filter(i=>i.cat===c).sort((x,y)=>x.name.localeCompare(y.name,'th')||x.asset.localeCompare(y.asset));const n=g.filter(i=>avail(i.id)>0).length;return `<optgroup label="หมวด ${esc(c)} — พร้อมให้ยืม ${n} จาก ${g.length}">`+g.map(i=>{const a=avail(i.id)>0;return `<option value="${esc(i.id)}"${a?'':' disabled'}>${esc(i.asset)} · ${esc(i.name)}${a?'':' — '+esc(itemState(i))}</option>`}).join('')+'</optgroup>'}).join('');
+ OPTS='<option value="">— เลือกอุปกรณ์ —</option>'+cats.map(c=>{const g=S.items.filter(i=>i.cat===c).sort((x,y)=>x.name.localeCompare(y.name,'th')||x.asset.localeCompare(y.asset));const n=g.filter(i=>avail(i.id)>0).length;return `<optgroup label="หมวด ${esc(catL(c))} — พร้อมให้ยืม ${n} จาก ${g.length}">`+g.map(i=>{const a=avail(i.id)>0;return `<option value="${esc(i.id)}"${a?'':' disabled'}>${esc(i.asset)} · ${esc(i.name)}${a?'':' — '+esc(itemState(i))}</option>`}).join('')+'</optgroup>'}).join('');
  document.querySelectorAll('.bi').forEach(e=>{const v=e.value;e.innerHTML=OPTS;e.value=v});lockDup();
  const uniq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
- $('#depts').innerHTML=uniq(S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));$('#cats').innerHTML=uniq(S.items.map(i=>i.cat));
+ $('#depts').innerHTML=uniq(S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));$('#cats').innerHTML=[...new Set([...S.items.map(i=>i.cat),...Object.keys(CAT_TH)].filter(Boolean))].map(v=>`<option value="${esc(v)}">${esc(CAT_TH[v]||'')}</option>`).join('');
  // return
  $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${esc(l.id)}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
  renderRecords();renderItems();renderDamaged();renderReport();
@@ -310,7 +312,7 @@ function renderDamaged(){
   if(d.status==='รอตัดจำหน่าย'&&d.type==='สูญหาย')A.push(['found','พบคืนแล้ว','g']);
   if(d.status==='รอตัดจำหน่าย'||d.status==='ส่งซ่อม')A.push(['wo','ตัดจำหน่าย','r']);
   if(!isStaff())A.length=0;const lg=(d.log||[]).slice(-1)[0];
-  return `<tr><td>${thD(d.date)}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(it.cat)}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}${lg&&lg.by?`<div class="muted" style="font-size:11.5px">${esc(lg.a)} · ${esc(lg.by)}</div>`:''}</td><td>${A.map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
+  return `<tr><td>${thD(d.date)}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(catL(it.cat))}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}${lg&&lg.by?`<div class="muted" style="font-size:11.5px">${esc(lg.a)} · ${esc(lg.by)}</div>`:''}</td><td>${A.map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-da]');if(!t)return;
  const d=(S.dmg||[]).find(x=>x.id===t.dataset.da);if(!d)return;const it=IM[d.item],a=t.dataset.act;
@@ -331,12 +333,12 @@ function renderRecords(){
 }
 let iLim=60;
 function renderItems(){
- const opt=(k,lab)=>`<option value="">${lab}</option>`+[...new Set(S.items.map(i=>i[k]).filter(Boolean))].sort().map(v=>`<option>${esc(v)}</option>`).join('');
+ const opt=(k,lab)=>`<option value="">${lab}</option>`+[...new Set(S.items.map(i=>i[k]).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">${esc(k==='cat'?catL(v):v)}</option>`).join('');
  for(const [id,k,lab] of [['#icf','cat','ทุกหมวด'],['#ief','energy','ทุกประเภทพลังงาน']]){const e=$(id),v=e.value;e.innerHTML=opt(k,lab);e.value=v}
  const q=$('#iq').value.trim().toLowerCase(),c=$('#icf').value,en=$('#ief').value,st=$('#isf').value;
  const rows=S.items.filter(i=>(!c||i.cat===c)&&(!en||i.energy===en)&&(!st||itemState(i)===st)&&(!q||(i.asset+' '+i.name).toLowerCase().includes(q)));
  $('#itemCount').textContent=(rows.length===S.items.length?'':rows.length+' จาก ')+S.items.length+' รายการ';
- $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td>${isStaff()?`<button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ไม่พบอุปกรณ์</td></tr>';
+ $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td>${esc(catL(i.cat))}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td>${isStaff()?`<button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ไม่พบอุปกรณ์</td></tr>';
  $('#iMore').style.display=rows.length>iLim?'':'none';$('#iMore').textContent=`แสดงเพิ่ม (เหลืออีก ${rows.length-iLim})`;
 }
 
@@ -530,7 +532,7 @@ $('#rpCsv').addEventListener('click',()=>{const P=rpPeriod(),q=v=>'"'+String(v??
  saveFile('รายงานการยืม_'+P.label.replace(/\s+/g,'_')+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')});
 $('#q').addEventListener('input',renderRecords);$('#dq').addEventListener('input',renderDamaged);$('#dsf').addEventListener('change',renderDamaged);
 $('#dCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=[['วันที่แจ้ง','เลขที่ทรัพย์สิน','ชื่อทรัพย์สิน','หมวด','ประเภท','รายละเอียด','ใบยืม','ผู้ยืม','หน่วยงาน','ผู้รับคืน','สถานะ','วันที่ปิดรายการ'],...(S.dmg||[]).map(d=>{const it=item(d.item),l=S.loans.find(x=>x.id===d.loan)||{};return [toBE(d.date),it.asset,it.name,it.cat,d.type,d.detail,l.no,l.name,l.dept,d.by,d.status,toBE(d.done)]})];
+ const rows=[['วันที่แจ้ง','เลขที่ทรัพย์สิน','ชื่อทรัพย์สิน','หมวด','ประเภท','รายละเอียด','ใบยืม','ผู้ยืม','หน่วยงาน','ผู้รับคืน','สถานะ','วันที่ปิดรายการ'],...(S.dmg||[]).map(d=>{const it=item(d.item),l=S.loans.find(x=>x.id===d.loan)||{};return [toBE(d.date),it.asset,it.name,catL(it.cat),d.type,d.detail,l.no,l.name,l.dept,d.by,d.status,toBE(d.done)]})];
  saveFile('รายงานอุปกรณ์ชำรุด_'+today()+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')});$('#fs').addEventListener('change',renderRecords);
 
 $('#hlogo').src=LOGO;mountDP(document);
