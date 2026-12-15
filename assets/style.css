@@ -271,3 +271,13 @@ body.ro #nav a[href="#borrow"],body.ro #nav a[href="#return"],body.ro a.muted[hr
 @media (prefers-reduced-motion:reduce){.dn-svg.anim .sg{animation:none}}
 @media print{.ov-row{display:none}}
 @media (max-width:600px){.sts{grid-template-columns:repeat(2,minmax(0,1fr))}.sts .st:last-child:nth-child(odd){grid-column:1/-1}}
+.ov-open{display:flex;flex-direction:column;min-height:300px}
+.ov-open table{flex:1}
+.ov-open tr.empty td{padding:12px 0 2px;border:0;height:100%}
+.ov-open tr.empty:hover td{background:none}
+.empty-st{height:100%;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;background:light-dark(#f4f7fb,#111b2a);border:1px dashed var(--ln);border-radius:10px;color:var(--mut)}
+.empty-st svg{width:40px;height:40px;fill:none;stroke:var(--ok);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.empty-st b{font-size:16px;color:var(--ink);font-weight:600}.empty-st span{font-size:13.5px}
+@media(max-width:600px){.ov-open tr.empty{display:block;padding:0}.ov-open tr.empty td{display:block;padding:8px 0 0}.ov-open tr.empty td::before{display:none}}
+.dn-card{container-type:inline-size}
+@container (max-width:520px){.dn{grid-template-columns:1fr}.dn-wrap{max-width:200px;margin:0 auto;width:100%}}
