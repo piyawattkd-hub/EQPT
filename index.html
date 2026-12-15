@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link rel="stylesheet" href="assets/style.css?v=11">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -25,6 +25,8 @@
 
 <section class="v" id="v-overview">
  <div class="kpis" id="kpis"></div>
+ <div class="sec-h" style="margin:-8px 0 10px"><h2>สถานะอุปกรณ์</h2><span class="muted" style="font-size:13.5px">เรียงตามระดับความรุนแรง · คลิกเพื่อดูรายการ</span></div>
+ <div class="sts" id="stTiles"></div>
  <p class="sample" id="sampleNote">ทะเบียนอุปกรณ์เป็นข้อมูลจริงจากไฟล์นำเข้า ส่วนใบยืมเป็นข้อมูลตัวอย่าง — <button class="btn g s" id="clearSample">ล้างใบยืมตัวอย่าง</button></p>
  <div class="grid2">
   <div>
@@ -89,7 +91,7 @@
   <input id="iq" type="search" placeholder="ค้นหาเลขที่ทรัพย์สิน หรือชื่อ/รุ่น" autocomplete="off">
   <select id="icf" aria-label="หมวดทรัพย์สิน"></select>
   <select id="ief" aria-label="ประเภทพลังงาน"></select>
-  <select id="isf" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option>พร้อมให้ยืม</option><option>ถูกยืม</option><option>ชำรุด</option><option>ส่งซ่อม</option><option>งดให้ยืม</option><option>สูญหาย</option></select>
+  <select id="isf" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option>พร้อมให้ยืม</option><option>ถูกยืม</option><option>ชำรุด</option><option>ส่งซ่อม</option><option>งดให้ยืม</option><option>สูญหาย</option><option>จำหน่ายแล้ว</option></select>
   <button class="btn" type="button" id="iAdd">+ เพิ่มอุปกรณ์</button>
  </div>
  <div class="panel" id="iPanel" style="display:none;margin-bottom:18px">
@@ -253,6 +255,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=18"></script>
+<script src="assets/app.js?v=19"></script>
 </body>
 </html>

@@ -240,6 +240,10 @@ function render(){
  const pc=(a,b)=>b?Math.round(a/b*100):0,brk=totalQ-avQ-outQ;
  const k=[['ใบยืมค้างคืน',open.length,'',pc(open.length,S.loans.length),`จากทั้งหมด ${S.loans.length} ใบ`],['เกินกำหนดคืน',late.length,late.length?'red':'',pc(late.length,open.length),late.length?'ต้องติดตามด่วน':'ไม่มีรายการเกินกำหนด'],['อุปกรณ์ถูกยืมอยู่',outQ,'blue',pc(outQ,totalQ),`อัตราใช้งาน ${pc(outQ,totalQ)}%`],['พร้อมให้ยืม',avQ,'ok',pc(avQ,totalQ),`จาก ${totalQ} ชิ้น · ชำรุด/งดยืม ${brk}`]];
  $('#kpis').innerHTML=k.map(x=>`<div class="kpi ${x[2]}"><span class="kl">${x[0]}</span><b>${x[1]}</b><i class="meter"><s style="width:${x[3]}%"></s></i><small>${x[4]}</small></div>`).join('');
+ const LV=[['พร้อมให้ยืม','s0','ปกติ'],['ถูกยืม','s1','ใช้งานอยู่'],['งดให้ยืม','s2','เฝ้าระวัง'],['ส่งซ่อม','s3','กำลังแก้ไข'],['ชำรุด','s4','ต้องดำเนินการ'],['สูญหาย','s5','วิกฤต'],['จำหน่ายแล้ว','s6','ปิดรายการ']];
+ const SC={},SQ={};S.items.forEach(i=>{const s=itemState(i);SC[s]=(SC[s]||0)+1;SQ[s]=(SQ[s]||0)+(i.qty||0)});
+ const extra=Object.keys(SC).filter(s=>!LV.some(l=>l[0]===s)).map(s=>[s,'s6',s]);
+ $('#stTiles').innerHTML=[...LV,...extra].map(([s,c,lv])=>{const n=SC[s]||0,q=SQ[s]||0;return `<a href="#items" class="st ${c}${n?'':' zero'}" data-st="${esc(s)}"><span class="lv">${esc(lv)}</span><b>${n}</b><span class="nm">${esc(s)}</span><small>${n?`${pc(n,S.items.length)}% · ${q} ชิ้น`:'—'}</small></a>`}).join('');
  $('#sampleNote').style.display=S.sample?'':'none';
  const ord=[...open].sort((a,b)=>a.due.localeCompare(b.due));
  $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${esc(l.id)}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:(()=>{const n=-lateDays(l);return n<=2?`<div style="color:var(--warn);font-size:13px;font-weight:600">${n===0?'ครบกำหนดวันนี้':'ครบกำหนดใน '+n+' วัน'}</div>`:''})()}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
@@ -416,6 +420,7 @@ function resetItem(){editId=null;$('#fItem').reset();$('#iTitle').textContent='�
 $('#iCancel').addEventListener('click',resetItem);
 $('#iAdd').addEventListener('click',()=>{resetItem();$('#iPanel').style.display='';$('#i_asset').focus()});
 $('#iMore').addEventListener('click',()=>{iLim+=100;renderItems()});
+$('#stTiles').addEventListener('click',e=>{const a=e.target.closest('[data-st]');if(!a)return;const s=$('#isf');if([...s.options].some(o=>o.value===a.dataset.st||o.text===a.dataset.st))s.value=a.dataset.st;else s.value='';$('#iq').value='';$('#icf').value='';$('#ief').value='';iLim=60;renderItems()});
 for(const id of ['#iq','#icf','#ief','#isf'])$(id).addEventListener(id==='#iq'?'input':'change',()=>{iLim=60;renderItems()});
 $('#fItem').addEventListener('submit',e=>{
  e.preventDefault();const g=i=>$('#'+i).value.trim();
