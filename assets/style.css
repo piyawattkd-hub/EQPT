@@ -455,3 +455,7 @@ header .wrap::before{display:none}
  #addLine{margin-left:34px}
  .ms-list li.cat{flex-wrap:wrap;row-gap:6px}.ms-list li.cat .ms-cn{order:5;flex:1 1 100%}.ms-list li.cat .ms-code{flex:1}
 }
+/* stronger hover on menus (~15%) */
+#nav>a:hover,.ng-b:hover,.ng.open .ng-b{background:rgba(255,255,255,.15)!important;color:#fff!important}
+#nav .ng-m a:hover{background:rgba(255,255,255,.15)!important;color:#fff!important;box-shadow:inset 3px 0 0 rgba(242,183,5,.55)}
+#nav .ng-m a.on:hover{box-shadow:inset 3px 0 0 #f2b705}
