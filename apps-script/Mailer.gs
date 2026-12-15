@@ -31,6 +31,7 @@ function doPost(e) {
     const caller = verify_(req.idToken);
     if (req.action === 'welcome') return json_(welcome_(caller, req));
     if (req.action === 'request') return json_(request_(caller));
+    if (req.action === 'quota') return json_(quota_(caller));
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -38,6 +39,24 @@ function doPost(e) {
 }
 
 /* ---------- actions ---------- */
+function today_() { return Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'); }
+
+/** สถานะโควตาอีเมล — เฉพาะผู้ดูแลระบบ */
+function quota_(caller) {
+  if (roleOf_(caller.email, caller.token) !== 'admin') throw new Error('เฉพาะผู้ดูแลระบบเท่านั้น');
+  const props = PropertiesService.getScriptProperties();
+  return {
+    ok: true,
+    sender: Session.getEffectiveUser().getEmail(),
+    remaining: MailApp.getRemainingDailyQuota(),
+    limit: 100,
+    sentToday: Number(props.getProperty('sent:' + today_()) || 0),
+    requestsToday: Number(props.getProperty('reqcount:' + today_()) || 0),
+    requestCap: 20,
+    lastSent: props.getProperty('lastSent') || ''
+  };
+}
+
 function welcome_(caller, req) {
   const role = roleOf_(caller.email, caller.token);
   if (role !== 'admin') throw new Error('เฉพาะผู้ดูแลระบบเท่านั้น');
@@ -109,6 +128,10 @@ function send_(to, subject, html) {
   const draft = GmailApp.createDraft(to, subject, text, { htmlBody: html, name: CFG.systemName });
   const msg = draft.send();
   msg.getThread().addLabel(label_());
+  const props = PropertiesService.getScriptProperties();
+  const k = 'sent:' + today_();
+  props.setProperty(k, String(Number(props.getProperty(k) || 0) + 1));
+  props.setProperty('lastSent', new Date().toISOString());
 }
 function box_(title, body) {
   return '<div style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #d5dde8;border-top:4px solid #f2b705;border-radius:8px;overflow:hidden">' +

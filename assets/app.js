@@ -113,6 +113,18 @@ function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailU
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
+let mqLoaded=false;
+function thDT(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return '-';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()+543} ${p(d.getHours())}:${p(d.getMinutes())} น.`}
+async function loadQuota(){const box=$('#mqBox');if(!box)return;
+ if(mode!=='fb'||!CFG.mailUrl){box.innerHTML='<p class="muted" style="margin:0">ยังไม่ได้เชื่อมตัวส่งอีเมล</p>';return}
+ mqLoaded=true;box.innerHTML='<p class="muted" style="margin:0">กำลังตรวจสอบ…</p>';
+ const r=await mail('quota');
+ if(!r||!r.ok){box.innerHTML='<p class="muted" style="margin:0">ตรวจโควตาไม่สำเร็จ: '+esc((r&&r.error)||'ไม่ทราบสาเหตุ')+'</p>';return}
+ const lim=r.limit||100,rem=Math.max(0,Number(r.remaining)||0),pct=Math.round(rem/lim*100),low=rem<20;
+ box.innerHTML=`<div class="kpi${low?' red':''}">คงเหลือวันนี้<b>${rem}</b>จาก ${lim} ฉบับ<div class="mqbar"><i style="width:${pct}%"></i></div></div>
+ <div class="kpi">ส่งแล้ววันนี้<b>${esc(r.sentToday)}</b>ฉบับ</div>
+ <div class="kpi">แจ้งผู้ขอเข้าใช้วันนี้<b>${esc(r.requestsToday)}</b>จาก ${esc(r.requestCap)} ฉบับ</div>
+ <p class="muted full" style="margin:0">บัญชีส่งเมล: <b>${esc(r.sender||'-')}</b> · ส่งล่าสุด: ${thDT(r.lastSent)} · ตรวจเมื่อ ${thDT(new Date().toISOString())}</p>`}
 async function setRole(email,role,msg){try{const {FS,db}=fb;if(role)await FS.setDoc(FS.doc(db,'roles',email),{role,by:me(),at:new Date().toISOString()});else await FS.deleteDoc(FS.doc(db,'roles',email));audit(msg);toast(msg);return true}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
 async function migrate(){if(migrated||!rolesOk||!isAdm())return;const em=(ACC.emails||[]).map(x=>String(x).toLowerCase()).filter(e=>!ROLES[e]);if(!em.length)return;migrated=true;
  const ad=new Set((ACC.admins||[]).map(x=>String(x).toLowerCase()));const {FS,db}=fb,b=FS.writeBatch(db);em.forEach(e=>b.set(FS.doc(db,'roles',e),{role:ad.has(e)?'admin':'staff',by:me(),at:new Date().toISOString()}));
@@ -206,6 +218,7 @@ function route(){
  let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if(v==='design'&&!isAdm())v='overview';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));
+ if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
 }
 addEventListener('hashchange',route);
 
@@ -522,7 +535,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');
 $('#bkBtn').addEventListener('click',backup);
 $('#rsFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)restorePick(f);e.target.value=''});
 $('#rsGo').addEventListener('click',e=>restoreGo(e.target));
-$('#auBtn').addEventListener('click',loadAudit);
+$('#auBtn').addEventListener('click',loadAudit);$('#mqBtn').addEventListener('click',loadQuota);
 boot();
 
 })();
