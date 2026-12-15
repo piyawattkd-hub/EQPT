@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=24">
+<link rel="stylesheet" href="assets/style.css?v=25">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -236,6 +236,14 @@
 <dialog id="dlg"><div class="dh"><b id="dTitle">ใบยืมอุปกรณ์</b><div class="actions" style="margin:0"><button class="btn r s" id="dPrint">พิมพ์</button><button class="btn g s" id="dClose">ปิด</button></div></div><div class="paperwrap"><div class="paper" id="paper"></div></div></dialog>
 
 <div id="toast"></div>
+<div id="ldr" role="status" aria-live="polite">
+ <div class="ldr-box">
+  <div class="ldr-orb"><div class="ldr-ring"></div><div class="ldr-spin"><span class="ldr-t" style="--i:0" title="ค้อน"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3.5 20.5 10.5 17.5 13.5 10.5 6.5z"/><path d="M12 8 3.5 16.5a1.4 1.4 0 0 0 0 2l2 2a1.4 1.4 0 0 0 2 0L16 12"/></svg></span><span class="ldr-t" style="--i:1" title="สว่าน"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h11v6H3z"/><path d="M14 8.5h3.5l3.5 1-3.5 1H14"/><path d="M6 12.5 5 20h4.5l1-7.5"/><path d="M7 9.5h3"/></svg></span><span class="ldr-t" style="--i:2" title="ประแจ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7a4 4 0 0 0 5-5l-2.6 2.6-2.3-.3-.3-2.3z"/></svg></span><span class="ldr-t" style="--i:3" title="ไขควง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.5 3.5 7 7-2.8 2.8-7-7z"/><path d="m12 8.8-7.6 7.6-1.4 4.6 4.6-1.4 7.6-7.6"/></svg></span><span class="ldr-t" style="--i:4" title="เลื่อย"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13.5h13l4-4.5H5.5z"/><path d="M3.5 13.5l1 2 1-2 1 2 1-2 1 2 1-2 1 2 1-2 1 2 1-2"/><path d="M16 9V6.5h4.5V9"/></svg></span></div><span class="ldr-logo"><img src="assets/logo.png" alt="DAD" width="56"></span></div>
+  <p class="ldr-msg"><span id="ldrMsg">กำลังเปิดระบบ</span><span class="ldr-dots"><i></i><i></i><i></i></span></p>
+  <span class="ldr-sub">DAD · Equipment Control</span>
+ </div>
+</div>
+<div id="busy" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.7-8.7a4 4 0 0 0 5-5l-2.6 2.6-2.3-.3-.3-2.3z"/></svg><span>กำลังบันทึก…</span></div>
 <div id="gate" hidden><div class="gbox">
  <img src="assets/logo.png" alt="DAD" width="64">
  <span class="tag"><b>DAD</b><span>Equipment Control</span></span>
@@ -248,6 +256,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=31"></script>
+<script src="assets/app.js?v=32"></script>
 </body>
 </html>

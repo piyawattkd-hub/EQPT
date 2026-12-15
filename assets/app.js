@@ -62,9 +62,12 @@ function localLoad(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}ca
 function localSave(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
 const emptyState=()=>({sample:false,updated:0,seq:{},items:[],loans:[],dmg:[]});
 let rt=0;function refresh(){clearTimeout(rt);rt=setTimeout(()=>{IM=IX();render();syncLabel()},40)}
-function gate(show,msg,canOut){const g=$('#gate');g.hidden=!show;if(msg)$('#gMsg').textContent=msg;$('#gIn').hidden=!!canOut;$('#gOut').hidden=!canOut}
+const LDR_T0=Date.now();let ldrOff=false;
+function loader(show,msg){const l=$('#ldr');if(!l)return;if(msg)$('#ldrMsg').textContent=String(msg).replace(/[…\.]+$/,'');if(show){ldrOff=false;l.hidden=false;l.classList.remove('out');return}if(ldrOff)return;ldrOff=true;setTimeout(()=>{if(!ldrOff)return;l.classList.add('out');setTimeout(()=>{if(ldrOff)l.hidden=true},460)},Math.max(0,900-(Date.now()-LDR_T0)))}
+function busy(on){const b=$('#busy');if(b)b.hidden=!on}
+function gate(show,msg,canOut){if(show&&/^กำลัง/.test(msg||'')){loader(true,msg);$('#gate').hidden=true;return}loader(false);const g=$('#gate');g.hidden=!show;if(msg)$('#gMsg').textContent=msg;$('#gIn').hidden=!!canOut;$('#gOut').hidden=!canOut}
 async function boot(){
- if(!FB){S=localLoad()||await (await fetch('data/demo.json',{cache:'no-store'})).json();normalize();IM=IX();render();syncLabel();return}
+ if(!FB){loader(true,'กำลังโหลดข้อมูล');S=localLoad()||await (await fetch('data/demo.json',{cache:'no-store'})).json();normalize();IM=IX();render();syncLabel();loader(false);return}
  gate(true,'กำลังเชื่อมต่อฐานข้อมูล…',false);$('#gIn').hidden=true;
  try{
   const base='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -108,10 +111,10 @@ async function save(msg){
  for(const c of COLS){const cur={};(S[c]||[]).forEach(o=>{const s=JSON.stringify(o);cur[o.id]=1;if(last[c][o.id]!==s)ops.push([c,o.id,Object.assign(JSON.parse(s),stamp)])});for(const id in last[c])if(!cur[id])ops.push([c,id,null])}
  if(JSON.stringify(S.seq||{})!==lastMeta)ops.push(['meta','state',{seq:S.seq||{}}]);
  if(!ops.length){toast(msg);return}
- $('#sync').textContent='กำลังบันทึก…';
+ $('#sync').textContent='กำลังบันทึก…';busy(true);
  try{for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>v?b.set(FS.doc(db,c,id),v):b.delete(FS.doc(db,c,id)));await b.commit()}ops.forEach(([c,id,v])=>{if(c==='loans'&&LSET.old[id]){if(v)LSET.old[id]=v;else delete LSET.old[id]}});audit(msg,ops.map(o=>o[0]+'/'+o[1]));toast(msg)}
  catch(e){console.error(e);toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message))}
- syncLabel();
+ busy(false);syncLabel();
 }
 /* ---------- users (config/access) ---------- */
 function renderAccess(){applyRole();applyRoleNav();refreshAccUI();migrate();renderReqs();renderBk();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
