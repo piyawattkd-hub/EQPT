@@ -24,7 +24,6 @@
 <main class="wrap">
 
 <section class="v" id="v-overview">
- <div class="bk-warn" id="bkWarn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg><span id="bkWarnTxt"></span><button class="btn r s" id="bkWarnGo" type="button">สำรองข้อมูลตอนนี้</button></div>
  <div class="kpis" id="kpis"></div>
  <div class="sec-h" style="margin:-8px 0 10px"><h2>สถานะอุปกรณ์</h2><span class="muted" style="font-size:13.5px">เรียงตามระดับความรุนแรง · คลิกเพื่อดูรายการ</span></div>
  <div class="sts" id="stTiles"></div>
@@ -147,6 +146,7 @@
 </section>
 
 <section class="v" id="v-design">
+ <div class="bk-warn" id="bkWarn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg><span id="bkWarnTxt"></span><button class="btn r s" id="bkWarnGo" type="button">สำรองข้อมูลตอนนี้</button></div>
  <div class="panel" id="fbPanel" style="margin-bottom:28px">
   <div class="sec-h"><h2>ฐานข้อมูลและผู้ใช้งาน</h2><span class="muted" id="fbState"></span></div>
   <h3 style="font-size:17px;margin:4px 0">นำเข้าอุปกรณ์จาก Excel</h3>
@@ -175,7 +175,7 @@
   <button class="btn g s" id="mqBtn" type="button" style="margin-top:10px">ตรวจโควตา</button>
   </div>
   <h3 style="font-size:17px;margin:22px 0 6px">สำรองและกู้คืนข้อมูล</h3>
-  <p class="hint" style="margin:0 0 8px">แนะนำให้สำรองอย่างน้อยสัปดาห์ละครั้ง และเก็บไฟล์ไว้ในที่ปลอดภัย (เช่น Google Drive ของหน่วยงาน) การกู้คืนจะเขียนทับเฉพาะรายการที่มีในไฟล์ ไม่ลบรายการอื่น · ไฟล์สำรองรวมประวัติการทำรายการไว้เป็นหลักฐาน (ไม่กู้คืนกลับ) · ระบบจะเตือนในหน้าภาพรวมเมื่อไม่ได้สำรองเกิน 7 วัน</p>
+  <p class="hint" style="margin:0 0 8px">แนะนำให้สำรองอย่างน้อยสัปดาห์ละครั้ง และเก็บไฟล์ไว้ในที่ปลอดภัย (เช่น Google Drive ของหน่วยงาน) การกู้คืนจะเขียนทับเฉพาะรายการที่มีในไฟล์ ไม่ลบรายการอื่น · ไฟล์สำรองรวมประวัติการทำรายการไว้เป็นหลักฐาน (ไม่กู้คืนกลับ) · ระบบจะเตือนที่ด้านบนของหน้านี้เมื่อไม่ได้สำรองเกิน 7 วัน</p>
   <div class="actions" style="margin:0;align-items:center"><button class="btn r" id="bkBtn" type="button">สำรองข้อมูลทั้งหมด (.json)</button><label class="btn g" style="display:inline-flex;align-items:center">เลือกไฟล์สำรองเพื่อกู้คืน<input type="file" id="rsFile" accept=".json,application/json" hidden></label><button class="btn g" id="rsGo" type="button" hidden>กู้คืนข้อมูลจากไฟล์นี้</button></div>
   <p class="bk-last" id="bkLast" hidden></p><p class="muted" id="bkMsg" style="font-size:14px;margin:6px 0 0"></p>
   <h3 style="font-size:17px;margin:22px 0 6px">ประวัติการทำรายการ</h3>
@@ -218,6 +218,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=25"></script>
+<script src="assets/app.js?v=26"></script>
 </body>
 </html>
