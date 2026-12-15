@@ -13,6 +13,7 @@ const CFG = {
   projectId: 'dad-imboq-eqip',
   apiKey: 'ใส่ Mailer key ที่นี่',           // API key แยกสำหรับ mailer (จำกัดเฉพาะ Identity Toolkit API) — อย่า commit ค่าจริง
   owners: ['piyawat.tkd@gmail.com'],          // ผู้ดูแลหลัก (ตรงกับ firestore.rules)
+  sender: 'dad.imboq.eqip@gmail.com',           // บัญชีที่ติดตั้งสคริปต์นี้ (ใช้แสดงผลเท่านั้น)
   notifyTo: ['piyawat.tkd@gmail.com']         // ผู้รับแจ้งเมื่อมีคนขอเข้าใช้งาน
 };
 const ROLE_TH = { user: 'ผู้ใช้ทั่วไป', staff: 'เจ้าหน้าที่พัสดุ', admin: 'ผู้ดูแลระบบ' };
@@ -47,7 +48,7 @@ function quota_(caller) {
   const props = PropertiesService.getScriptProperties();
   return {
     ok: true,
-    sender: Session.getEffectiveUser().getEmail(),
+    sender: CFG.sender,
     remaining: MailApp.getRemainingDailyQuota(),
     limit: 100,
     sentToday: Number(props.getProperty('sent:' + today_()) || 0),

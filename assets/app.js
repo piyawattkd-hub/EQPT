@@ -103,7 +103,7 @@ async function save(msg){
  syncLabel();
 }
 /* ---------- users (config/access) ---------- */
-function renderAccess(){applyRole();refreshAccUI();migrate();
+function renderAccess(){applyRole();refreshAccUI();migrate();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
  const box=$('#accList');if(!box)return;
  if(!rolesOk){box.innerHTML='<p class="muted" style="margin:0">ระบบสิทธิ์แบบใหม่ยังไม่เปิดใช้ — กรุณา Publish กฎ Firestore ฉบับล่าสุด (ดู README) จากนั้นรายชื่อเดิมจะถูกย้ายมาให้อัตโนมัติ</p>';return}
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
