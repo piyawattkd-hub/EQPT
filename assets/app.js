@@ -180,9 +180,9 @@ function writeReq(){try{const {FS,db}=fb;if(!user)return;const em=me();FS.setDoc
 function renderReqs(){const c=$('#rqCnt'),box=$('#rqList'),num=$('#rqNum');
  const list=Object.entries(REQS).filter(([e])=>!ROLES[e]).sort((a,b)=>String(b[1].at||'').localeCompare(String(a[1].at||'')));
  if(isAdm()&&rolesOk)Object.keys(REQS).filter(e=>ROLES[e]).forEach(e=>{try{fb.FS.deleteDoc(fb.FS.doc(fb.db,'requests',e)).catch(()=>{})}catch(_){}});
- if(c)c.textContent=isAdm()&&list.length?list.length:'';if(typeof syncNav==='function')syncNav();if(num)num.textContent=list.length?`(${list.length} รายการ)`:'';
+ const rIds=list.map(([e,r])=>e+'|'+(r.at||'')),rb=isAdm()?badge('rq',rIds,location.hash==='#design'):0;if(c){c.textContent=rb||'';c.title=rb?`คำขอใหม่ ${rb} รายการที่ยังไม่ได้เปิดดู`:''}if(typeof syncNav==='function')syncNav();if(num)num.textContent=list.length?`(${list.length} รายการ)`:'';
  if(!box)return;
- box.innerHTML=list.map(([e,r])=>`<div class="acc new"><div class="who"><b>${esc(r.name||'(ไม่ระบุชื่อ)')}</b><span class="mono">${esc(e)}</span><br><small>ล่าสุด ${thDT(r.at)} · พยายามเข้า ${esc(r.count||1)} ครั้ง</small></div><select data-rqrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['manager','staff','admin'].map(k=>`<option value="${k}"${k==='manager'?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn r s" data-rqok="${esc(e)}" type="button">อนุมัติ</button><button class="btn g s" data-rqno="${esc(e)}" type="button">ปฏิเสธ</button></div>`).join('')||'<p class="muted" style="margin:0">ไม่มีคำขอค้างอยู่</p>'}
+ box.innerHTML=list.map(([e,r])=>`<div class="acc new"><div class="who"><b>${esc(r.name||'(ไม่ระบุชื่อ)')}${FRESH.rq.has(e+'|'+(r.at||''))?'<span class="new-tag">ใหม่</span>':''}</b><span class="mono">${esc(e)}</span><br><small>ล่าสุด ${thDT(r.at)} · พยายามเข้า ${esc(r.count||1)} ครั้ง</small></div><select data-rqrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['manager','staff','admin'].map(k=>`<option value="${k}"${k==='manager'?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn r s" data-rqok="${esc(e)}" type="button">อนุมัติ</button><button class="btn g s" data-rqno="${esc(e)}" type="button">ปฏิเสธ</button></div>`).join('')||'<p class="muted" style="margin:0">ไม่มีคำขอค้างอยู่</p>'}
 async function rqDel(em){try{await fb.FS.deleteDoc(fb.FS.doc(fb.db,'requests',em));return true}catch(e){toast('ลบคำขอไม่สำเร็จ: '+(e.code||e.message));return false}}
 let mqLoaded=false;
 function thDT(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return '-';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()+543} ${p(d.getHours())}:${p(d.getMinutes())} น.`}
@@ -306,7 +306,7 @@ document.querySelectorAll('#nav .ng').forEach(g=>{const b=g.querySelector('.ng-b
 document.addEventListener('click',e=>{if(ngOpen&&!ngOpen.contains(e.target))ngClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')ngClose()});
 addEventListener('resize',ngClose);$('#nav').addEventListener('scroll',ngClose);addEventListener('scroll',()=>{if(ngOpen)ngShow(ngOpen)},{passive:true});
-addEventListener('hashchange',()=>{ngClose();syncNav()});
+addEventListener('hashchange',()=>{ngClose();const h=location.hash;if(h!=='#damaged')FRESH.dmg.clear();if(h!=='#design')FRESH.rq.clear();try{renderDamaged();renderReqs()}catch(e){}syncNav()});
 
 function render(){
  const open=S.loans.filter(l=>!l.ret),late=open.filter(l=>status(l)==='late');
@@ -371,9 +371,14 @@ function renderReport(){
  $('#rpList').innerHTML=L.map(l=>`<tr><td class="mono">${esc(l.no)}</td><td>${thD(l.date)}</td><td>${esc(l.name)}</td><td>${esc(l.dept)}</td><td>${l.lines.reduce((a,x)=>a+x.qty,0)}</td><td>${thD(l.due)}</td><td>${l.ret?thD(l.ret.date):''}</td><td>${pill(l)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">ไม่มีใบยืมในช่วงนี้</td></tr>';
 }
 let rpLoading=false;
+const SEENK=k=>'eqpt_seen_'+k+'_'+((typeof me==='function'&&me())||'demo');
+function seenGet(k){try{return new Set(JSON.parse(localStorage.getItem(SEENK(k))||'[]'))}catch(e){return new Set()}}
+function seenAdd(k,ids){if(!ids.length)return;const s=seenGet(k);let ch=false;ids.forEach(i=>{if(!s.has(i)){s.add(i);ch=true}});if(ch)try{localStorage.setItem(SEENK(k),JSON.stringify([...s].slice(-800)))}catch(e){}}
+const FRESH={dmg:new Set(),rq:new Set()};
+function badge(k,ids,viewing){const s=seenGet(k);if(viewing){ids.forEach(i=>{if(!s.has(i))FRESH[k].add(i)});seenAdd(k,ids);return 0}return ids.filter(i=>!s.has(i)).length}
 function renderDamaged(){
  const D=S.dmg||[],c=k=>D.filter(d=>d.status===k).length,pend=c('รอตัดจำหน่าย')+c('ส่งซ่อม');
- $('#dmgCnt').textContent=pend||'';if(typeof syncNav==='function')syncNav();
+ const pIds=D.filter(d=>d.status==='รอตัดจำหน่าย'||d.status==='ส่งซ่อม').map(d=>d.id),nb=badge('dmg',pIds,location.hash==='#damaged');$('#dmgCnt').textContent=nb||'';$('#dmgCnt').title=nb?`มีรายการใหม่ ${nb} รายการที่ยังไม่ได้เปิดดู (รอดำเนินการทั้งหมด ${pend})`:'';if(typeof syncNav==='function')syncNav();
  $('#dmgKpis').innerHTML=[['รอตัดจำหน่าย','red','รอพิจารณา'],['ส่งซ่อม','blue','อยู่ระหว่างซ่อม'],['กลับมาใช้งาน','ok','ซ่อมเสร็จ/พบคืน'],['ตัดจำหน่ายแล้ว','','ปิดรายการ']].map(([k,cl,sub])=>`<div class="kpi ${cl}"><span class="kl">${k}</span><b>${c(k)}</b><small>${sub}</small></div>`).join('');
  const q=$('#dq').value.trim().toLowerCase(),f=$('#dsf').value,LS=id=>S.loans.find(x=>x.id===id);
  const rows=[...D].reverse().filter(d=>{const it=item(d.item),l=LS(d.loan)||{};return (!f||d.status===f)&&(!q||[it.asset,it.name,l.no,l.name,l.dept,d.detail].join(' ').toLowerCase().includes(q))});
@@ -385,7 +390,7 @@ function renderDamaged(){
   if(d.status==='รอตัดจำหน่าย'&&d.type==='สูญหาย')A.push(['found','พบคืนแล้ว','g']);
   if(d.status==='รอตัดจำหน่าย'||d.status==='ส่งซ่อม')A.push(['wo','ตัดจำหน่าย','r']);
   if(!isStaff())A.length=0;const lg=(d.log||[]).slice(-1)[0];
-  return `<tr><td>${thD(d.date)}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(catL(it.cat))}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}${lg&&lg.by?`<div class="muted" style="font-size:11.5px">${esc(lg.a)} · ${esc(lg.by)}</div>`:''}</td><td>${(canAct?A:[]).map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
+  return `<tr${FRESH.dmg.has(d.id)?' class="is-new"':''}><td>${thD(d.date)}${FRESH.dmg.has(d.id)?'<span class="new-tag">ใหม่</span>':''}</td><td class="mono">${esc(it.asset)}</td><td>${esc(it.name)}<div class="muted" style="font-size:13px">${esc(catL(it.cat))}</div></td><td><span class="pill ${d.type==='สูญหาย'?'p-late':'p-dmg'}">${esc(d.type)}</span></td><td>${d.detail?esc(d.detail):'<span class="muted">—</span>'}</td><td>${l?`<a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a><div class="muted" style="font-size:13px">${esc(l.name)} · ${esc(l.dept)}</div>`:'—'}</td><td><span class="pill ${PC[d.status]}">${esc(d.status)}</span>${d.done?`<div class="muted" style="font-size:12px">${thD(d.done)}</div>`:''}${lg&&lg.by?`<div class="muted" style="font-size:11.5px">${esc(lg.a)} · ${esc(lg.by)}</div>`:''}</td><td>${(canAct?A:[]).map(a=>`<button class="btn ${a[2]} s" data-da="${esc(d.id)}" data-act="${a[0]}">${a[1]}</button>`).join(' ')}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ยังไม่มีรายการชำรุดหรือสูญหาย</td></tr>';
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-da]');if(!t)return;
  const d=(S.dmg||[]).find(x=>x.id===t.dataset.da);if(!d)return;const it=IM[d.item],a=t.dataset.act;
