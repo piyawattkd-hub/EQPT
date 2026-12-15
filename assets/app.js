@@ -16,7 +16,7 @@ const OWN=(CFG.owners||[]).map(x=>String(x).toLowerCase());
 let MYROLE='',ROLES={},rolesOk=false,rolesDenied=false,migrated=false;
 let mode=FB?'fb':'local',fb=null,user=null,ACC={emails:[],admins:[]},last={items:{},loans:{},dmg:{}},lastMeta='',unsubs=[];
 let S={sample:false,updated:0,version:0,seq:{},items:[],loans:[],dmg:[]};
-function normalize(){S.items=S.items||[];S.loans=S.loans||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
+function normalize(){if(S.master)applyMaster(S.master);S.items=S.items||[];S.loans=S.loans||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
 normalize();
 
 const IX=()=>{const m={};S.items.forEach(i=>m[i.id]=i);return m};let IM=IX();
@@ -29,6 +29,9 @@ const itemState=i=>out(i.id)?'ถูกยืม':i.status!=='พร้อมใ
 const EI={'ไฟฟ้า':'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','แบตเตอรี่':'<rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21 10.5v3M7 10v4M10.5 10v4"/>','น้ำมันเชื้อเพลิง':'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','ก๊าซ / แก๊สเชื้อเพลิง':'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 10 6 12.5 6 15a6 6 0 0 0 6 6z"/>','ไม่ต้องใช้พลังงาน':'<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3.5 16.5a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>'};
 const ico=n=>EI[n]?`<svg class="ei" viewBox="0 0 24 24" aria-hidden="true">${EI[n]}</svg>`:'';
 const CAT_TH={Z210:'เครื่องมือและอุปกรณ์ช่าง',Z900:'ทรัพย์สินมูลค่าต่ำ/เครื่องมือย่อย',Z160:'เครื่องใช้สำนักงานและอุปกรณ์ทั่วไป'};
+const CAT_DEF={...CAT_TH},EN_DEF=['ไม่ต้องใช้พลังงาน','ไฟฟ้า','แบตเตอรี่','น้ำมันเชื้อเพลิง','ก๊าซ / แก๊สเชื้อเพลิง'];
+let MASTER={depts:[],staffs:[],cats:{...CAT_DEF},energy:[...EN_DEF]},MS_META=null;
+function applyMaster(m){m=m||{};MASTER={depts:Array.isArray(m.depts)?m.depts:[],staffs:Array.isArray(m.staffs)?m.staffs:[],cats:m.cats&&typeof m.cats==='object'?m.cats:{...CAT_DEF},energy:Array.isArray(m.energy)&&m.energy.length?m.energy:[...EN_DEF]};MS_META=m.updatedBy?{by:m.updatedBy,at:m.updatedAt}:null;Object.keys(CAT_TH).forEach(k=>delete CAT_TH[k]);Object.assign(CAT_TH,MASTER.cats)}
 const catL=c=>{const n=CAT_TH[String(c||'').trim().toUpperCase()];return n?`${c} · ${n}`:String(c||'')};
 const SP={'จำหน่ายแล้ว':'p-late','งดให้ยืม':'p-dmg','พร้อมให้ยืม':'p-done','ถูกยืม':'p-open','ชำรุด':'p-dmg','ส่งซ่อม':'p-dmg','สูญหาย':'p-late'};
 const status=l=>l.ret?(l.lines.some(x=>x.cond==='dmg'||x.cond==='lost')?'dmg':'done'):(l.due<today()?'late':'open');
@@ -46,7 +49,7 @@ function isAdm(){return myRole()==='admin'}
 function isStaff(){const r=myRole();return r==='admin'||r==='staff'}
 const ROLE_TH={manager:'ผู้จัดการ',user:'ผู้ใช้ทั่วไป',staff:'เจ้าหน้าที่พัสดุ',admin:'ผู้ดูแลระบบ'};
 function isMgr(){return myRole()==='manager'}
-function applyRole(){document.body.classList.toggle('ro',isMgr());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
+function applyRole(){document.body.classList.toggle('ro',isMgr());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
 function syncLabel(){applyRole();
  const e=$('#sync');if(e)e.textContent=mode==='fb'?(user?user.email:'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';
  const led=document.querySelector('.led');if(led)led.style.background=mode==='fb'?(user?'#3ddc84':'#ff5c4d'):'#f2b705';
@@ -89,6 +92,7 @@ function listen(){
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};s.forEach(d=>{ROLES[d.id]=d.data().role||'user'});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
+ unsubs.push(FS.onSnapshot(FS.doc(db,'master','lists'),d=>{applyMaster(d.exists()?d.data():null);refresh()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'meta','backup'),d=>{LASTBK=d.exists()?d.data():null;bkLoaded=true;renderBk()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'requests'),s=>{REQS={};s.forEach(d=>{REQS[d.id]=d.data()});renderReqs()},()=>{REQS={};renderReqs()}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'config','access'),d=>{ACC=d.exists()?Object.assign({emails:[],admins:[]},d.data()):{emails:[],admins:[]};renderAccess()},()=>{}));
@@ -119,6 +123,24 @@ function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailU
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
+async function saveMaster(msg){if(!isStaff()){toast('เฉพาะเจ้าหน้าที่พัสดุหรือผู้ดูแลระบบ');return false}
+ const d={depts:MASTER.depts,staffs:MASTER.staffs,cats:MASTER.cats,energy:MASTER.energy};
+ if(mode!=='fb'){S.master={...d,updatedBy:'demo',updatedAt:new Date().toISOString()};applyMaster(S.master);localSave();refresh();toast(msg);return true}
+ try{const {FS,db}=fb;await FS.setDoc(FS.doc(db,'master','lists'),{...d,updatedBy:me(),updatedAt:new Date().toISOString()});audit(msg);toast(msg);return true}
+ catch(e){toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message));return false}}
+function renderMaster(){if(!$('#msDepts'))return;const th=(a,b)=>String(a).localeCompare(String(b),'th');
+ const use=(k,v)=>S.items.filter(i=>i[k]===v).length;
+ const row=(key,v,extra='')=>`<li><span class="ms-v">${esc(v)}</span>${extra}<button class="ms-del" data-ms-del="${key}" data-v="${esc(v)}" type="button" aria-label="ลบ ${esc(v)}">×</button></li>`;
+ const empty=t=>`<li class="ms-empty">${t}</li>`;
+ $('#msDepts').innerHTML=[...MASTER.depts].sort(th).map(v=>row('depts',v)).join('')||empty('ยังไม่มีรายชื่อ — ตอนนี้ใบยืมพิมพ์หน่วยงานได้อิสระ');
+ $('#msStaffs').innerHTML=[...MASTER.staffs].sort(th).map(v=>row('staffs',v)).join('')||empty('ยังไม่มีรายชื่อ — ตอนนี้ใบยืมพิมพ์ชื่อได้อิสระ');
+ $('#msCats').innerHTML=Object.keys(MASTER.cats).sort().map(c=>`<li class="cat"><span class="ms-code mono">${esc(c)}</span><input class="ms-cn" data-ms-cat="${esc(c)}" value="${esc(MASTER.cats[c])}" aria-label="ชื่อหมวด ${esc(c)}"><span class="ms-u">${use('cat',c)} รายการ</span><button class="ms-del" data-ms-del="cats" data-v="${esc(c)}" type="button" aria-label="ลบหมวด ${esc(c)}">×</button></li>`).join('')||empty('ยังไม่มีหมวด');
+ $('#msEnergy').innerHTML=MASTER.energy.map(v=>row('energy',v,`<span class="ms-u">${use('energy',v)} รายการ</span>`)).join('')||empty('ยังไม่มีประเภท');
+ for(const k of ['depts','staffs','energy'])$('#msN'+k).textContent=MASTER[k].length+' รายการ';$('#msNcats').textContent=Object.keys(MASTER.cats).length+' หมวด';
+ $('#msInfo').textContent=MS_META?`แก้ไขล่าสุด ${thDT(MS_META.at)} โดย ${MS_META.by}`:''}
+function msAdd(key){if(key==='cats'){const c=$('#msIn_catc').value.trim().toUpperCase(),n=$('#msIn_catn').value.trim();if(!c||!n){toast('กรอกรหัสและชื่อหมวด');return}if(MASTER.cats[c]){toast('มีรหัสหมวดนี้แล้ว');return}MASTER.cats={...MASTER.cats,[c]:n};$('#msIn_catc').value='';$('#msIn_catn').value='';saveMaster('เพิ่มหมวด '+c+' · '+n);return}
+ const inp=$('#msIn_'+key),v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(MASTER[key].some(x=>x.toLowerCase()===v.toLowerCase())){toast('มีในรายการแล้ว');return}
+ MASTER[key]=[...MASTER[key],v];inp.value='';saveMaster('เพิ่ม '+v+' ใน'+({depts:'หน่วยงาน',staffs:'รายชื่อเจ้าหน้าที่',energy:'ประเภทพลังงาน'}[key]))}
 let LASTBK=null,bkLoaded=false;const BK_DAYS=7;
 function renderBk(){const show=mode==='fb'&&isAdm()&&bkLoaded;const days=LASTBK&&LASTBK.at?Math.floor((Date.now()-new Date(LASTBK.at))/864e5):null;
  const lvl=days==null?'red':days>=BK_DAYS?'red':days>=BK_DAYS-2?'warn':'ok';
@@ -168,7 +190,7 @@ function audit(msg,refs){if(mode!=='fb'||!user)return;const {FS,db}=fb;FS.addDoc
 /* ---------- backup / restore ---------- */
 async function backup(){const b=$('#bkBtn');b.disabled=true;b.textContent='กำลังรวบรวมข้อมูล…';
  try{let data;if(mode==='fb'){const {FS,db}=fb;const get=async c=>{const s=await FS.getDocs(FS.collection(db,c));const o={};s.forEach(d=>{o[d.id]=d.data()});return o};
-   data={items:await get('items'),loans:await get('loans'),dmg:await get('dmg'),meta:await get('meta'),roles:rolesOk?await get('roles'):{},audit:isAdm()?await get('audit').catch(()=>({})):{}}}
+   data={items:await get('items'),loans:await get('loans'),dmg:await get('dmg'),meta:await get('meta'),roles:rolesOk?await get('roles'):{},master:await get('master').catch(()=>({})),audit:isAdm()?await get('audit').catch(()=>({})):{}}}
   else data={items:Object.fromEntries(S.items.map(x=>[x.id,x])),loans:Object.fromEntries(S.loans.map(x=>[x.id,x])),dmg:Object.fromEntries((S.dmg||[]).map(x=>[x.id,x])),meta:{state:{seq:S.seq}},roles:{}};
   const out={app:'EQPT',version:1,exportedAt:new Date().toISOString(),by:me()||'demo',counts:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,Object.keys(v).length])),data};
   saveFile('EQPT-backup_'+today()+'.json',JSON.stringify(out),'application/json');audit('สำรองข้อมูลทั้งหมด');if(mode==='fb'){const {FS,db}=fb;const c={items:out.counts.items||0,loans:out.counts.loans||0,dmg:out.counts.dmg||0,audit:out.counts.audit||0};FS.setDoc(FS.doc(db,'meta','backup'),{at:out.exportedAt,by:me(),counts:c}).catch(e=>console.warn('backup stamp',e))}
@@ -180,7 +202,7 @@ async function restorePick(file){try{const o=JSON.parse(await file.text());if(o.
  catch(e){toast('อ่านไฟล์ไม่สำเร็จ: '+e.message)}}
 async function restoreGo(btn){const o=pendingRestore;if(!o)return;if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='ยืนยันกู้คืน? ข้อมูลที่มีเลขเดียวกันจะถูกแทนที่';return}
  btn.disabled=true;btn.textContent='กำลังกู้คืน…';
- try{if(mode==='fb'){const {FS,db}=fb,ops=[];['items','loans','dmg','meta','roles'].forEach(c=>Object.entries(o.data[c]||{}).forEach(([id,v])=>{if(!(c==='meta'&&id==='backup'))ops.push([c,id,v])}));
+ try{if(mode==='fb'){const {FS,db}=fb,ops=[];['items','loans','dmg','meta','roles','master'].forEach(c=>Object.entries(o.data[c]||{}).forEach(([id,v])=>{if(!(c==='meta'&&id==='backup'))ops.push([c,id,v])}));
    for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>b.set(FS.doc(db,c,id),v));await b.commit()}audit('กู้คืนจากไฟล์สำรอง '+o.exportedAt)}
   else{S.items=Object.values(o.data.items||{});S.loans=Object.values(o.data.loans||{});S.dmg=Object.values(o.data.dmg||{});S.seq=(o.data.meta&&o.data.meta.state&&o.data.meta.state.seq)||{};save('กู้คืนแล้ว')}
   toast('กู้คืนข้อมูลเรียบร้อย');pendingRestore=null;$('#rsGo').hidden=true}
@@ -248,9 +270,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&calT)closeCal()});
 addEventListener('resize',closeCal);
 
 /* ---------- views ---------- */
-const VIEWS=['overview','borrow','return','records','report','items','damaged','design'];
+const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design'];
 function route(){
- let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if(v==='design'&&!isAdm())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';
+ let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if(v==='design'&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));
  if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
@@ -279,7 +301,7 @@ function render(){
  OPTS='<option value="">— เลือกอุปกรณ์ —</option>'+cats.map(c=>{const g=S.items.filter(i=>i.cat===c).sort((x,y)=>x.name.localeCompare(y.name,'th')||x.asset.localeCompare(y.asset));const n=g.filter(i=>avail(i.id)>0).length;return `<optgroup label="หมวด ${esc(catL(c))} — พร้อมให้ยืม ${n} จาก ${g.length}">`+g.map(i=>{const a=avail(i.id)>0;return `<option value="${esc(i.id)}"${a?'':' disabled'}>${esc(i.asset)} · ${esc(i.name)}${a?'':' — '+esc(itemState(i))}</option>`}).join('')+'</optgroup>'}).join('');
  document.querySelectorAll('.bi').forEach(e=>{const v=e.value;e.innerHTML=OPTS;e.value=v});lockDup();
  const uniq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
- $('#depts').innerHTML=uniq(S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));$('#cats').innerHTML=[...new Set([...S.items.map(i=>i.cat),...Object.keys(CAT_TH)].filter(Boolean))].map(v=>`<option value="${esc(v)}">${esc(CAT_TH[v]||'')}</option>`).join('');
+ $('#depts').innerHTML=uniq(MASTER.depts.length?MASTER.depts:S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(MASTER.staffs.length?MASTER.staffs:S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));{const e=$('#i_energy');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.energy,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}renderMaster();$('#cats').innerHTML=[...new Set([...S.items.map(i=>i.cat),...Object.keys(CAT_TH)].filter(Boolean))].map(v=>`<option value="${esc(v)}">${esc(CAT_TH[v]||'')}</option>`).join('');
  // return
  $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${esc(l.id)}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
  renderRecords();renderItems();renderDamaged();renderReport();
@@ -383,6 +405,8 @@ $('#fBorrow').addEventListener('submit',async e=>{
  if(document.querySelector('#fBorrow .dpv.bad'))return err('รูปแบบวันที่ไม่ถูกต้อง ใช้ วว/ดด/ปปปป (พ.ศ.) เช่น 14/12/2569');
  if(!f.date||!f.due||!f.name||!f.dept||!f.purpose||!f.staff)return err('กรุณากรอก วันที่ กำหนดคืน ชื่อ-สกุล หน่วยงาน วัตถุประสงค์ และผู้ส่งมอบ');
  if(f.due<f.date)return err('กำหนดคืนต้องไม่ก่อนวันที่ยืม');
+ if(MASTER.depts.length&&!MASTER.depts.includes(f.dept))return err('กรุณาเลือกหน่วยงานจากรายการ (เพิ่มรายชื่อได้ที่ ตั้งค่าทั่วไป)');
+ if(MASTER.staffs.length&&!MASTER.staffs.includes(f.staff))return err('กรุณาเลือกผู้ส่งมอบจากรายชื่อเจ้าหน้าที่ (เพิ่มได้ที่ ตั้งค่าทั่วไป)');
  const lines=[],need={};
  let bad='';document.querySelectorAll('#bLines tr').forEach(tr=>{const raw=tr.querySelector('.bi').value;if(!raw)return;const it=IM[raw]?raw:null;if(!it){bad=bad||raw;return}const q=Math.max(1,parseInt(tr.querySelector('.bq').value)||1);lines.push({item:it,qty:q,note:'',cond:''});need[it]=(need[it]||0)+q});
  if(bad)return err('ไม่พบอุปกรณ์ที่เลือกในทะเบียน กรุณาเลือกใหม่');
@@ -424,6 +448,7 @@ function openReturn(id){
  $('#fRet').addEventListener('submit',e=>{
   e.preventDefault();const g=i=>$('#'+i).value.trim();
   if(!g('r_name')||!g('r_date')||!g('r_staff')){$('#rErr').textContent='กรุณากรอกชื่อผู้ส่งคืน วันที่ และผู้รับมอบ';return}
+  if(MASTER.staffs.length&&!MASTER.staffs.includes(g('r_staff'))){$('#rErr').textContent='กรุณาเลือกผู้รับมอบจากรายชื่อเจ้าหน้าที่ (เพิ่มได้ที่ ตั้งค่าทั่วไป)';return}
   if(document.querySelector('#fRet .dpv.bad')){$('#rErr').textContent='รูปแบบวันที่ไม่ถูกต้อง ใช้ วว/ดด/ปปปป (พ.ศ.)';return}
   const sels=[...document.querySelectorAll('#fRet [data-c]')],dd=s=>$('#fRet [data-dd="'+s.dataset.c+'"]');
   const miss=sels.find(s=>s.value!=='ok'&&!dd(s).value.trim());
@@ -573,7 +598,18 @@ document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closes
  if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel;
  if(!t.dataset.sure){t.dataset.sure=1;t.textContent='ยืนยัน?';return}setRole(em,'',`ลบสิทธิ์ ${em}`)});
-$('#bkBtn').addEventListener('click',backup);$('#bkWarnGo').addEventListener('click',()=>backup());
+$('#bkBtn').addEventListener('click',backup);
+$('#v-settings').addEventListener('click',e=>{const a=e.target.closest('[data-ms-add]'),d=e.target.closest('[data-ms-del]'),p=e.target.closest('[data-ms-pull]');
+ if(a)msAdd(a.dataset.msAdd);
+ if(d){const k=d.dataset.msDel,v=d.dataset.v;
+  if(k==='cats'){const n=S.items.filter(i=>i.cat===v).length;if(n){toast(`ลบไม่ได้ มีอุปกรณ์ในหมวด ${v} อยู่ ${n} รายการ`);return}}
+  if(k==='energy'){const n=S.items.filter(i=>i.energy===v).length;if(n){toast(`ลบไม่ได้ มีอุปกรณ์ใช้ "${v}" อยู่ ${n} รายการ`);return}}
+  if(!d.dataset.sure){d.dataset.sure=1;d.textContent='ลบ?';d.classList.add('sure');setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='×';d.classList.remove('sure')}},3000);return}
+  if(k==='cats'){const c={...MASTER.cats};delete c[v];MASTER.cats=c}else MASTER[k]=MASTER[k].filter(x=>x!==v);saveMaster('ลบ '+v)}
+ if(p){const k=p.dataset.msPull,src=k==='depts'?S.loans.map(l=>l.dept):S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]);const add=[...new Set(src.filter(Boolean).map(s=>String(s).trim()))].filter(x=>!MASTER[k].includes(x));if(!add.length){toast('ไม่มีรายชื่อใหม่จากใบยืมเดิม');return}MASTER[k]=[...MASTER[k],...add];saveMaster(`ดึงรายชื่อจากใบยืมเดิม ${add.length} รายการ`)}});
+$('#v-settings').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;
+ if(t.matches('.ms-cn')){e.preventDefault();const c=t.dataset.msCat,n=t.value.trim();if(!n||n===MASTER.cats[c])return;MASTER.cats={...MASTER.cats,[c]:n};saveMaster('แก้ชื่อหมวด '+c+' เป็น '+n);t.blur();return}
+ const m=t.id&&t.id.match(/^msIn_(depts|staffs|energy|catc|catn)$/);if(m){e.preventDefault();msAdd(m[1].startsWith('cat')?'cats':m[1])}});$('#bkWarnGo').addEventListener('click',()=>backup());
 $('#rsFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)restorePick(f);e.target.value=''});
 $('#rsGo').addEventListener('click',e=>restoreGo(e.target));
 $('#auBtn').addEventListener('click',loadAudit);$('#mqBtn').addEventListener('click',loadQuota);

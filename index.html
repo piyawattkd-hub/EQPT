@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20">
+<link rel="stylesheet" href="assets/style.css?v=21">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -17,7 +17,7 @@
   <div class="stat"><span class="led"></span><span id="sync">กำลังโหลด…</span><span id="clock"></span><button id="signOut" class="so" type="button" hidden>ออกจากระบบ</button></div>
  </div>
  <nav id="nav">
-  <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z"/></svg>ภาพรวม</a><a href="#borrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3H9z"/><path d="M8 4.5H5V21h14V4.5h-3"/><path d="M12 10v7M8.5 13.5h7"/></svg>ออกใบยืม</a><a href="#return"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg>รับคืน</a><a href="#records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>ทะเบียนใบยืม</a><a href="#items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M8 9V5h8v4M3 14h18M10 14v2h4v-2"/></svg>ทะเบียนอุปกรณ์</a><a href="#report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>รายงาน</a><a href="#damaged"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>ชำรุด/รอจำหน่าย<span class="cnt" id="dmgCnt"></span></a><a href="#design"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="2.2"/><path d="M12 3v1M10.8 7.9 5.5 20M13.2 7.9 18.5 20M7.2 16h9.6"/></svg>System Admin<span class="cnt" id="rqCnt"></span></a>
+  <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z"/></svg>ภาพรวม</a><a href="#borrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3H9z"/><path d="M8 4.5H5V21h14V4.5h-3"/><path d="M12 10v7M8.5 13.5h7"/></svg>ออกใบยืม</a><a href="#return"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></svg>รับคืน</a><a href="#records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>ทะเบียนใบยืม</a><a href="#items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M8 9V5h8v4M3 14h18M10 14v2h4v-2"/></svg>ทะเบียนอุปกรณ์</a><a href="#report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>รายงาน</a><a href="#damaged"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>ชำรุด/รอจำหน่าย<span class="cnt" id="dmgCnt"></span></a><a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>ตั้งค่าทั่วไป</a><a href="#design"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="2.2"/><path d="M12 3v1M10.8 7.9 5.5 20M13.2 7.9 18.5 20M7.2 16h9.6"/></svg>System Admin<span class="cnt" id="rqCnt"></span></a>
  </nav>
 </div></header>
 
@@ -145,6 +145,30 @@
  <div class="scroll"><table class="stack"><thead><tr><th>วันที่แจ้ง</th><th>เลขที่ทรัพย์สิน</th><th>อุปกรณ์</th><th>ประเภท</th><th>รายละเอียด</th><th>จากใบยืม</th><th>สถานะ</th><th></th></tr></thead><tbody id="dmgList"></tbody></table></div>
 </section>
 
+<section class="v" id="v-settings">
+ <div class="sec-h"><h2>ตั้งค่าทั่วไป · Master Data</h2><span class="muted" id="msInfo" style="font-size:13px"></span></div>
+ <p class="hint" style="margin:0 0 16px">ข้อมูลหลักที่ใช้ในแบบฟอร์มทั้งระบบ · เจ้าหน้าที่พัสดุและผู้ดูแลระบบแก้ไขได้ · บันทึกทันทีเมื่อเพิ่ม แก้ หรือลบ · ถ้ามีรายชื่อหน่วยงาน/เจ้าหน้าที่ ใบยืมจะต้องเลือกจากรายชื่อนี้</p>
+ <div class="ms-grid">
+  <div class="panel ms"><div class="ms-h"><h3>หน่วยงาน</h3><span class="ms-n" id="msNdepts"></span></div>
+   <ul class="ms-list" id="msDepts"></ul>
+   <div class="ms-add"><input id="msIn_depts" placeholder="เพิ่มหน่วยงาน เช่น ฝ่ายวิศวกรรม" autocomplete="off"><button class="btn r s" data-ms-add="depts" type="button">เพิ่ม</button></div>
+   <button class="ms-pull" data-ms-pull="depts" type="button">ดึงรายชื่อจากใบยืมเดิม</button></div>
+  <div class="panel ms"><div class="ms-h"><h3>เจ้าหน้าที่ผู้ส่งมอบ / รับคืน</h3><span class="ms-n" id="msNstaffs"></span></div>
+   <ul class="ms-list" id="msStaffs"></ul>
+   <div class="ms-add"><input id="msIn_staffs" placeholder="เพิ่มชื่อ-สกุล เจ้าหน้าที่" autocomplete="off"><button class="btn r s" data-ms-add="staffs" type="button">เพิ่ม</button></div>
+   <p class="ms-tip">ใช้แสดงชื่อในใบยืมเท่านั้น ไม่เกี่ยวกับบัญชีผู้ใช้ในระบบ</p>
+   <button class="ms-pull" data-ms-pull="staffs" type="button">ดึงรายชื่อจากใบยืมเดิม</button></div>
+  <div class="panel ms"><div class="ms-h"><h3>หมวดทรัพย์สิน</h3><span class="ms-n" id="msNcats"></span></div>
+   <ul class="ms-list" id="msCats"></ul>
+   <div class="ms-add cat"><input id="msIn_catc" placeholder="รหัส เช่น Z300" autocomplete="off" class="mono"><input id="msIn_catn" placeholder="ชื่อหมวด" autocomplete="off"><button class="btn r s" data-ms-add="cats" type="button">เพิ่ม</button></div>
+   <p class="ms-tip">แก้ชื่อหมวดได้ในช่อง แล้วกด Enter · ลบได้เฉพาะหมวดที่ไม่มีอุปกรณ์</p></div>
+  <div class="panel ms"><div class="ms-h"><h3>ประเภทพลังงาน</h3><span class="ms-n" id="msNenergy"></span></div>
+   <ul class="ms-list" id="msEnergy"></ul>
+   <div class="ms-add"><input id="msIn_energy" placeholder="เพิ่มประเภทพลังงาน" autocomplete="off"><button class="btn r s" data-ms-add="energy" type="button">เพิ่ม</button></div>
+   <p class="ms-tip">ลบได้เฉพาะประเภทที่ไม่มีอุปกรณ์ใช้อยู่</p></div>
+ </div>
+</section>
+
 <section class="v" id="v-design">
  <div class="bk-warn" id="bkWarn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg><span id="bkWarnTxt"></span><button class="btn r s" id="bkWarnGo" type="button">สำรองข้อมูลตอนนี้</button></div>
  <div class="panel" id="fbPanel" style="margin-bottom:28px">
@@ -168,7 +192,7 @@
    <div class="roles-g" aria-label="สิทธิ์ของแต่ละบทบาท">
     <div class="rl-c r-mgr"><span class="rl-h"><i></i>ผู้จัดการ</span><p>ดูข้อมูล รายงาน พิมพ์ และส่งออกได้อย่างเดียว</p></div>
     <div class="rl-c r-usr"><span class="rl-h"><i></i>ผู้ใช้ทั่วไป</span><p>ออกใบยืม และรับคืนอุปกรณ์</p></div>
-    <div class="rl-c r-stf"><span class="rl-h"><i></i>เจ้าหน้าที่พัสดุ</span><p>เพิ่ม/แก้ทะเบียนอุปกรณ์ ส่งซ่อม และตัดจำหน่าย</p></div>
+    <div class="rl-c r-stf"><span class="rl-h"><i></i>เจ้าหน้าที่พัสดุ</span><p>เพิ่ม/แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย และจัดการตั้งค่าทั่วไป (Master Data)</p></div>
     <div class="rl-c r-adm"><span class="rl-h"><i></i>ผู้ดูแลระบบ</span><p>ทำได้ทุกอย่าง รวมถึงจัดการผู้ใช้ นำเข้า สำรอง และกู้คืนข้อมูล</p></div>
    </div>
    <p class="rl-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>สิทธิ์ทั้งหมดตรวจสอบที่ฐานข้อมูล — แม้ผู้ใช้พยายามแก้ไขด้วยวิธีอื่นก็ทำไม่ได้</p>
@@ -224,6 +248,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=26"></script>
+<script src="assets/app.js?v=27"></script>
 </body>
 </html>
