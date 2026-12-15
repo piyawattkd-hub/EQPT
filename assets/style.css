@@ -228,3 +228,4 @@ ${css}
 .gbox .pv{font-size:12.5px;line-height:1.5;color:#8796ab;margin-top:6px;text-align:left}
 
 .mq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}.mq .kpi{margin:0;padding:14px 16px}.mq .kpi b{font-size:clamp(28px,4vw,38px)}.mq .mqbar{height:8px;border-radius:6px;background:var(--ln);overflow:hidden;margin-top:8px}.mq .mqbar i{display:block;height:100%;background:var(--gold)}.mq .kpi.red .mqbar i{background:var(--red)}.mq .full{grid-column:1/-1;font-size:13.5px}
+body.ro #nav a[href="#borrow"],body.ro #nav a[href="#return"],body.ro a.muted[href="#return"],body.ro [data-ret],body.ro [data-da],body.ro [data-edit],body.ro [data-del],body.ro #iAdd,body.ro #clearSample{display:none!important}
