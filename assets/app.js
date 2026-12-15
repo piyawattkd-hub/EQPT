@@ -141,7 +141,7 @@ function msField(id,list,dl,ph){const el=$('#'+id);if(!el||document.activeElemen
  n.id=id;n.required=req;el.replaceWith(n);n.value=cur}
 function msOpt(sel,v,lab){const e=$(sel);if(e&&v&&![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=lab||v;e.appendChild(o)}}
 function fillCatSel(){const e=$('#i_cat');if(!e||document.activeElement===e)return;const cur=e.value,ks=Object.keys(MASTER.cats).sort();const html='<option value="">— เลือกหมวด —</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(catL(k))}</option>`).join('');if(e.dataset.sig!==html){e.innerHTML=html;e.dataset.sig=html}msOpt('#i_cat',cur,cur);e.value=cur}
-function renderMaster(){msField('b_dept',MASTER.depts,'depts','เลือกหน่วยงาน');msField('b_staff',MASTER.staffs,'staffs','เลือกเจ้าหน้าที่ผู้ส่งมอบ');fillCatSel();
+function renderMaster(){msField('b_dept',MASTER.depts,'depts','เลือกหน่วยงาน');setSelfStaff();fillCatSel();
  if(!$('#msDepts'))return;if(!$('#msDepts'))return;const th=(a,b)=>String(a).localeCompare(String(b),'th');
  const use=(k,v)=>S.items.filter(i=>i[k]===v).length;
  const row=(key,v,extra='')=>`<li><span class="ms-v">${esc(v)}</span>${extra}<button class="ms-del" data-ms-del="${key}" data-v="${esc(v)}" type="button" aria-label="ลบ ${esc(v)}">×</button></li>`;
@@ -425,17 +425,16 @@ setLines(5);
 $('#addLine').addEventListener('click',()=>{const tb=$('#bLines'),n=tb.rows.length+1;tb.insertAdjacentHTML('beforeend',lineRow(n));lockDup();tb.rows[n-1].querySelector('.bi').focus()});
 $('#bLines').addEventListener('click',e=>{const b=e.target.closest('.rmLine');if(!b)return;const tb=$('#bLines');if(tb.rows.length<=1){b.closest('tr').querySelector('.bi').value='';lockDup();return}b.closest('tr').remove();[...tb.rows].forEach((r,i)=>{r.cells[0].textContent=(i+1)+'.'});lockDup()});
 function resetBorrow(){$('#b_date').value=today();$('#b_due').value=addDays(today(),3);$('#bErr').textContent='';syncDP()}
-$('#fBorrow').addEventListener('reset',()=>setTimeout(()=>{setLines(5);resetBorrow();render()}));
+$('#fBorrow').addEventListener('reset',()=>setTimeout(()=>{setSelfStaff();setLines(5);resetBorrow();render()}));
 $('#b_date').addEventListener('change',render);
 $('#fBorrow').addEventListener('submit',async e=>{
  e.preventDefault();
  const g=id=>$('#'+id).value.trim(),err=t=>{$('#bErr').textContent=t};
- const f={date:g('b_date'),due:g('b_due'),name:g('b_name'),dept:g('b_dept'),pos:g('b_pos'),tel:g('b_tel'),purpose:g('b_purpose'),staff:g('b_staff'),wo:g('b_wo')};
+ const f={date:g('b_date'),due:g('b_due'),name:g('b_name'),dept:g('b_dept'),pos:g('b_pos'),tel:g('b_tel'),purpose:g('b_purpose'),staff:myName(),staffBy:mode==='fb'?me():'',wo:g('b_wo')};
  if(document.querySelector('#fBorrow .dpv.bad'))return err('รูปแบบวันที่ไม่ถูกต้อง ใช้ วว/ดด/ปปปป (พ.ศ.) เช่น 14/12/2569');
  if(!f.date||!f.due||!f.name||!f.dept||!f.purpose||!f.staff)return err('กรุณากรอก วันที่ กำหนดคืน ชื่อ-สกุล หน่วยงาน วัตถุประสงค์ และผู้ส่งมอบ');
  if(f.due<f.date)return err('กำหนดคืนต้องไม่ก่อนวันที่ยืม');
  if(MASTER.depts.length&&!MASTER.depts.includes(f.dept))return err('กรุณาเลือกหน่วยงานจากรายการ (เพิ่มรายชื่อได้ที่ ตั้งค่าทั่วไป)');
- if(MASTER.staffs.length&&!MASTER.staffs.includes(f.staff))return err('กรุณาเลือกผู้ส่งมอบจากรายชื่อเจ้าหน้าที่ (เพิ่มได้ที่ ตั้งค่าทั่วไป)');
  const lines=[],need={};
  let bad='';document.querySelectorAll('#bLines tr').forEach(tr=>{const raw=tr.querySelector('.bi').value;if(!raw)return;const it=IM[raw]?raw:null;if(!it){bad=bad||raw;return}const q=Math.max(1,parseInt(tr.querySelector('.bq').value)||1);lines.push({item:it,qty:q,note:'',cond:''});need[it]=(need[it]||0)+q});
  if(bad)return err('ไม่พบอุปกรณ์ที่เลือกในทะเบียน กรุณาเลือกใหม่');
@@ -626,8 +625,10 @@ $('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().
  if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked,nm=$('#accName').value.trim();$('#accEmail').value='';$('#accName').value='';setRole(em,r,`เพิ่ม ${nm?nm+' ('+em+')':em} เป็น${ROLE_TH[r]}`,nm).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-accrole]');if(!t)return;const em=t.dataset.accrole;
  if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
+function myName(){if(mode!=='fb')return 'ผู้ใช้ทดลอง (โหมดสาธิต)';return (NAMES[me()]||'').trim()||(user&&user.displayName)||me()}
+function setSelfStaff(){const e=$('#b_staff');if(!e)return;const n=myName();if(e.value!==n)e.value=n;e.title='ล็อกเป็นชื่อผู้ที่ล็อกอินอยู่: '+n+(mode==='fb'?' ('+me()+')':'')}
 function saveName(t){const em=t.dataset.accname,v=t.value.trim();if(v===(NAMES[em]||''))return;if(!isAdm()){toast('เฉพาะผู้ดูแลระบบ');t.value=NAMES[em]||'';return}
- const {FS,db}=fb;FS.setDoc(FS.doc(db,'roles',em),{name:v.slice(0,100),by:me(),at:new Date().toISOString()},{merge:true}).then(()=>{NAMES[em]=v;audit(`ตั้งชื่อผู้ใช้ ${em} เป็น "${v}"`);toast('บันทึกชื่อแล้ว')}).catch(e=>{toast('บันทึกไม่สำเร็จ: '+(e.code||e.message));t.value=NAMES[em]||''})}
+ const {FS,db}=fb;FS.setDoc(FS.doc(db,'roles',em),{name:v.slice(0,100),by:me(),at:new Date().toISOString()},{merge:true}).then(()=>{NAMES[em]=v;setSelfStaff();audit(`ตั้งชื่อผู้ใช้ ${em} เป็น "${v}"`);toast('บันทึกชื่อแล้ว')}).catch(e=>{toast('บันทึกไม่สำเร็จ: '+(e.code||e.message));t.value=NAMES[em]||''})}
 document.addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('[data-accname]');if(t)saveName(t)});
 document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-accname]');if(t&&e.key==='Enter'){e.preventDefault();t.blur()}if(t&&e.key==='Escape'){t.value=NAMES[t.dataset.accname]||'';t.blur()}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel;

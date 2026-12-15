@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=27">
+<link rel="stylesheet" href="assets/style.css?v=28">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -54,7 +54,7 @@
    <table class="lines"><tbody id="bLines"></tbody></table>
    <button type="button" class="btn g s" id="addLine">+ เพิ่มรายการ</button>
   </div>
-  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้ส่งมอบ</span><input id="b_staff" list="staffs" required autocomplete="off"></label>
+  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้ส่งมอบ <small class="lock-n">🔒 ผู้ที่ล็อกอินอยู่</small></span><input id="b_staff" class="locked" readonly tabindex="-1" aria-readonly="true" autocomplete="off"></label>
   <p class="full hint">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
   <div class="full"><div class="err" id="bErr"></div><div class="actions"><button class="btn r" type="submit">บันทึกและออกใบยืม</button><button class="btn g" type="reset">ล้างฟอร์ม</button></div></div>
  </form>
@@ -257,6 +257,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=33"></script>
+<script src="assets/app.js?v=34"></script>
 </body>
 </html>

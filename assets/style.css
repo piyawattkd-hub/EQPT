@@ -398,3 +398,5 @@ header{overflow-x:clip}
 .acc .acc-n:placeholder-shown{border:1px dashed var(--ln)}
 .acc .acc-e{flex:1;color:var(--mut);font-size:13.5px}
 @media(max-width:600px){.acc{flex-wrap:wrap}.acc .acc-n{flex:1 1 100%}.acc .acc-e{flex:1 1 100%;padding-left:4px}}
+input.locked{background:repeating-linear-gradient(-45deg,transparent 0 8px,light-dark(#00000006,#ffffff06) 8px 16px),light-dark(#eef2f7,#111b2a)!important;color:var(--ink);font-weight:600;cursor:not-allowed;border-style:dashed!important}
+.lock-n{font-weight:500;font-size:12px;color:var(--mut);margin-left:6px}

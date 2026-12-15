@@ -34,7 +34,8 @@ service cloud.firestore {
     }
     match /loans/{id} {
       allow read: if isReader();
-      allow create: if isAdmin() || (isUser() && request.resource.data.get('createdBy', '') == email());
+      // ผู้ส่งมอบต้องเป็นผู้ที่ล็อกอินอยู่จริง (staffBy = อีเมลตัวเอง) — ผู้ดูแลระบบยกเว้นเพื่อการกู้คืนข้อมูล
+      allow create: if isAdmin() || (isUser() && request.resource.data.get('createdBy', '') == email() && request.resource.data.get('staffBy', '') == email());
       allow update: if isAdmin() || (isUser() && stamped() && keepsCreator());
       allow delete: if isStaff();
     }
