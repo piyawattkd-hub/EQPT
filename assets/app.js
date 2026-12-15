@@ -129,7 +129,17 @@ async function saveMaster(msg){if(!isStaff()){toast('เฉพาะเจ้า
  if(mode!=='fb'){S.master={...d,updatedBy:'demo',updatedAt:new Date().toISOString()};applyMaster(S.master);localSave();refresh();toast(msg);return true}
  try{const {FS,db}=fb;await FS.setDoc(FS.doc(db,'master','lists'),{...d,updatedBy:me(),updatedAt:new Date().toISOString()});audit(msg);toast(msg);return true}
  catch(e){toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message));return false}}
-function renderMaster(){if(!$('#msDepts'))return;const th=(a,b)=>String(a).localeCompare(String(b),'th');
+function msField(id,list,dl,ph){const el=$('#'+id);if(!el||document.activeElement===el)return;const cur=el.value,req=el.required;let n;
+ if(list.length){const L=[...list].sort((a,b)=>String(a).localeCompare(String(b),'th'));if(cur&&!L.includes(cur))L.unshift(cur);
+  const html=`<option value="">— ${ph} —</option>`+L.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  if(el.tagName==='SELECT'){if(el.dataset.sig!==html){el.innerHTML=html;el.dataset.sig=html;el.value=cur}return}
+  n=document.createElement('select');n.innerHTML=html;n.dataset.sig=html}
+ else{if(el.tagName==='INPUT')return;n=document.createElement('input');n.setAttribute('list',dl);n.autocomplete='off'}
+ n.id=id;n.required=req;el.replaceWith(n);n.value=cur}
+function msOpt(sel,v,lab){const e=$(sel);if(e&&v&&![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=lab||v;e.appendChild(o)}}
+function fillCatSel(){const e=$('#i_cat');if(!e||document.activeElement===e)return;const cur=e.value,ks=Object.keys(MASTER.cats).sort();const html='<option value="">— เลือกหมวด —</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(catL(k))}</option>`).join('');if(e.dataset.sig!==html){e.innerHTML=html;e.dataset.sig=html}msOpt('#i_cat',cur,cur);e.value=cur}
+function renderMaster(){msField('b_dept',MASTER.depts,'depts','เลือกหน่วยงาน');msField('b_staff',MASTER.staffs,'staffs','เลือกเจ้าหน้าที่ผู้ส่งมอบ');fillCatSel();
+ if(!$('#msDepts'))return;if(!$('#msDepts'))return;const th=(a,b)=>String(a).localeCompare(String(b),'th');
  const use=(k,v)=>S.items.filter(i=>i[k]===v).length;
  const row=(key,v,extra='')=>`<li><span class="ms-v">${esc(v)}</span>${extra}<button class="ms-del" data-ms-del="${key}" data-v="${esc(v)}" type="button" aria-label="ลบ ${esc(v)}">×</button></li>`;
  const empty=t=>`<li class="ms-empty">${t}</li>`;
@@ -451,12 +461,12 @@ function openReturn(id){
  <p style="margin:0 0 12px">${esc(l.name)} · ${esc(l.dept)}<br><span class="muted">ยืม ${thD(l.date)} · กำหนดคืน ${thD(l.due)}</span></p>
  <form autocomplete="off" id="fRet" class="form" novalidate>
   <label><span class="lbl">ชื่อ-สกุลผู้ส่งคืน</span><input id="r_name" value="${esc(l.name)}" required autocomplete="off"></label>
-  <label><span class="lbl">หน่วยงาน</span><input id="r_dept" value="${esc(l.dept)}" list="depts" autocomplete="off"></label>
+  <label><span class="lbl">หน่วยงาน</span>${MASTER.depts.length?`<select id="r_dept">${[...new Set([l.dept,...MASTER.depts].filter(Boolean))].map(v=>`<option${v===l.dept?' selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input id="r_dept" value="${esc(l.dept)}" list="depts" autocomplete="off">`}</label>
   <label><span class="lbl">วันที่คืน</span><input type="date" id="r_date" value="${today()}" required autocomplete="off"></label>
   <label><span class="lbl">เวลา</span><input type="time" id="r_time" value="${nowT()}" autocomplete="off"></label>
   <div class="full"><span class="lbl">สภาพอุปกรณ์ที่รับคืน</span>${l.lines.map((x,i)=>`<div class="rl"><div class="rr"><span>${esc(item(x.item).name)} <span class="mono muted" style="font-size:13px">${esc(item(x.item).asset)}</span></span><select data-c="${i}" aria-label="สภาพ"><option value="ok">ปกติ</option><option value="dmg">ชำรุด</option><option value="lost">สูญหาย</option></select></div><textarea autocomplete="off" data-dd="${i}" rows="2" hidden aria-label="รายละเอียด"></textarea></div>`).join('')}</div>
   <label class="full"><span class="lbl">หมายเหตุ</span><input id="r_note" autocomplete="off"></label>
-  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้รับมอบ</span><input id="r_staff" value="${esc(l.staff)}" list="staffs" required autocomplete="off"></label>
+  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้รับมอบ</span>${MASTER.staffs.length?`<select id="r_staff" required><option value="">— เลือกเจ้าหน้าที่ผู้รับมอบ —</option>${MASTER.staffs.map(v=>`<option${v===l.staff?' selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input id="r_staff" value="${esc(l.staff)}" list="staffs" required autocomplete="off">`}</label>
   <div class="full"><div class="err" id="rErr"></div><div class="actions"><button class="btn r" type="submit">ยืนยันรับคืนครบถ้วน</button></div></div>
  </form>`;
  mountDP($('#retPanel'));markReq($('#retPanel'));
@@ -490,6 +500,7 @@ for(const id of ['#iq','#icf','#ief','#isf'])$(id).addEventListener(id==='#iq'?'
 $('#fItem').addEventListener('submit',e=>{
  e.preventDefault();const g=i=>$('#'+i).value.trim();
  const d={asset:g('i_asset'),cat:g('i_cat'),name:g('i_name'),energy:g('i_energy'),qty:parseInt(g('i_qty'))||0,status:g('i_status'),cond:g('i_cond'),acq:g('i_acq')};
+ if(d.cat&&!MASTER.cats[d.cat]&&!(editId&&IM[editId]&&IM[editId].cat===d.cat)){$('#iErr').textContent='กรุณาเลือกหมวดจากรายการ (เพิ่มหมวดได้ที่ ตั้งค่าทั่วไป)';return}
  if(!d.asset||!d.name||!d.cat||d.qty<1){$('#iErr').textContent='กรุณากรอกเลขที่ทรัพย์สิน หมวด ชื่อ และจำนวนอย่างน้อย 1';return}
  if(S.items.some(i=>i.asset===d.asset&&i.id!==editId)){$('#iErr').textContent='เลขที่ทรัพย์สินนี้มีอยู่แล้ว';return}
  if(editId){const i=IM[editId];if(d.qty<out(editId)){$('#iErr').textContent=`จำนวนต้องไม่น้อยกว่าที่ถูกยืมอยู่ (${out(editId)})`;return}Object.assign(i,d)}
@@ -577,7 +588,7 @@ document.addEventListener('click',e=>{
  e.preventDefault();const d=t.dataset;
  if(d.view)openDoc(d.view);
  else if(d.ret)openReturn(d.ret);
- else if(d.edit){const i=IM[d.edit];editId=i.id;$('#iPanel').style.display='';$('#iTitle').textContent='แก้ไข '+i.asset;for(const k of ['asset','cat','name','energy','qty','status','cond','acq'])$('#i_'+k).value=i[k]??'';syncDP();$('#iPanel').scrollIntoView({block:'start'});$('#i_name').focus()}
+ else if(d.edit){const i=IM[d.edit];editId=i.id;$('#iPanel').style.display='';$('#iTitle').textContent='แก้ไข '+i.asset;msOpt('#i_cat',i.cat,catL(i.cat));msOpt('#i_energy',i.energy,i.energy);for(const k of ['asset','cat','name','energy','qty','status','cond','acq'])$('#i_'+k).value=i[k]??'';syncDP();$('#iPanel').scrollIntoView({block:'start'});$('#i_name').focus()}
  else if(d.del){
   if(S.loans.some(l=>l.lines.some(x=>x.item===d.del))){toast('ลบไม่ได้ เพราะมีประวัติการยืม');return}
   if(t.dataset.sure){S.items=S.items.filter(x=>x.id!==d.del);IM=IX();save('ลบอุปกรณ์แล้ว')}else{t.dataset.sure=1;t.textContent='ยืนยันลบ?';t.classList.add('r');setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='ลบ';t.classList.remove('r')}},3000)}
