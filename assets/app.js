@@ -547,7 +547,8 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIkAAADMCAYAAABHsYAWAA
 const PCSS=`.paper{background:#fff;color:#000;color-scheme:light;font-family:"Sarabun","TH Sarabun New","TH SarabunPSK",sans-serif;font-size:15px;line-height:1.5;width:100%;max-width:794px;margin:0 auto;padding:40px 70px 60px}
 .paper .co{text-align:right;line-height:1.3}.paper .co b{font-size:17px}.paper .co small{display:block;font:11px "Times New Roman",Times,serif;margin-right:14px}
 .paper .logo{width:66px;display:block;margin:4px 0 0}
-.paper .l{display:flex;align-items:flex-end;gap:4px;margin:6px 0}
+.paper .l{display:flex;align-items:flex-end;gap:4px;margin:6px 0;font-weight:700}
+.paper .f{font-weight:400}
 .paper .f{flex:1;border-bottom:1px solid #000;min-height:1.55em;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper .c{text-align:center}
 .paper .no{justify-content:flex-end;margin-top:-6px}.paper .no .f{flex:0 0 178px;display:grid;grid-template-columns:1fr auto 1fr;text-align:center}
@@ -569,7 +570,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+PCSS+'</style>');
 function paperHTML(l){
  const f=(v,c)=>`<span class="f${c?' c':''}">${esc(v)}</span>`;
  const [n1,n2]=l.no.split('/');
- const it=i=>{const x=l.lines[i];if(!x)return i===l.lines.length&&l.due?'กำหนดส่งคืนภายในวันที่ '+thLong(l.due):'';const t=item(x.item);return `${t.name}  เลขที่ทรัพย์สิน ${t.asset}  จำนวน ${esc(x.qty)}${x.note?' – '+x.note:''}`};
+ const it=i=>{const x=l.lines[i];if(!x)return '';const t=item(x.item);return `${t.name}  เลขที่ทรัพย์สิน ${t.asset}  จำนวน ${esc(x.qty)}${x.note?' – '+x.note:''}`};
  const r=l.ret||{},cond={dmg:'ชำรุด',lost:'สูญหาย'};
  const bad=l.ret?l.lines.filter(x=>cond[x.cond]).map(x=>item(x.item).name+' '+cond[x.cond]+(x.detail?' ('+x.detail+')':'')):[];
  const nt=[...bad,r.note].filter(Boolean).join(' · ');
@@ -582,8 +583,9 @@ function paperHTML(l){
  ${l.wo?`<div class="l dt">เลขที่ใบงานแจ้งซ่อม ${f(l.wo,1)}</div>`:''}
  <div class="two"><div class="l">ชื่อ-สกุล ${f(l.name)}</div><div class="l">หน่วยงาน ${f(l.dept)}</div></div>
  <div class="two"><div class="l">ตำแหน่ง ${f(l.pos)}</div><div class="l">เบอร์ติดต่อ ${f(l.tel)}</div></div>
+ <div class="two"><div class="l">กำหนดส่งคืนภายในวันที่ ${f(l.due?thLong(l.due):'',1)}</div><div></div></div>
  <div class="l pp">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ ${f(l.purpose)} รายการดังนี้</div>
- ${Array.from({length:Math.max(5,l.lines.length+(l.due?1:0))},(_,i)=>i).map(i=>`<div class="l"><span class="n">${i+1}.</span>${f(it(i))}</div>`).join('')}
+ ${Array.from({length:Math.max(5,l.lines.length)},(_,i)=>i).map(i=>`<div class="l"><span class="n">${i+1}.</span>${f(it(i))}</div>`).join('')}
  <div class="ft"><p class="pl">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
  ${sig(l.name,l.staff)}
  <div class="box"><h5>รายละเอียดการรับคืน</h5>
