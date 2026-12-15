@@ -89,6 +89,7 @@ function listen(){
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};s.forEach(d=>{ROLES[d.id]=d.data().role||'user'});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
+ unsubs.push(FS.onSnapshot(FS.doc(db,'meta','backup'),d=>{LASTBK=d.exists()?d.data():null;bkLoaded=true;renderBk()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'requests'),s=>{REQS={};s.forEach(d=>{REQS[d.id]=d.data()});renderReqs()},()=>{REQS={};renderReqs()}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'config','access'),d=>{ACC=d.exists()?Object.assign({emails:[],admins:[]},d.data()):{emails:[],admins:[]};renderAccess()},()=>{}));
 }
@@ -108,7 +109,7 @@ async function save(msg){
  syncLabel();
 }
 /* ---------- users (config/access) ---------- */
-function renderAccess(){applyRole();refreshAccUI();migrate();renderReqs();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
+function renderAccess(){applyRole();refreshAccUI();migrate();renderReqs();renderBk();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
  const box=$('#accList');if(!box)return;
  if(!rolesOk){box.innerHTML='<p class="muted" style="margin:0">ระบบสิทธิ์แบบใหม่ยังไม่เปิดใช้ — กรุณา Publish กฎ Firestore ฉบับล่าสุด (ดู README) จากนั้นรายชื่อเดิมจะถูกย้ายมาให้อัตโนมัติ</p>';return}
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -118,6 +119,11 @@ function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailU
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
+let LASTBK=null,bkLoaded=false;const BK_DAYS=7;
+function renderBk(){const show=mode==='fb'&&isAdm()&&bkLoaded;const days=LASTBK&&LASTBK.at?Math.floor((Date.now()-new Date(LASTBK.at))/864e5):null;
+ const lvl=days==null?'red':days>=BK_DAYS?'red':days>=BK_DAYS-2?'warn':'ok';
+ const l=$('#bkLast');if(l){l.hidden=!show;l.className='bk-last '+lvl;l.innerHTML=LASTBK?`สำรองล่าสุด <b>${thDT(LASTBK.at)}</b> โดย ${esc(LASTBK.by||'-')} · ${days===0?'วันนี้':days+' วันที่แล้ว'}${lvl==='red'?' — <b>ควรสำรองใหม่</b>':''}`:'<b>ยังไม่เคยสำรองข้อมูล</b> — ควรสำรองทันที'}
+ const w=$('#bkWarn');if(w){const need=show&&(days==null||days>=BK_DAYS);w.hidden=!need;if(need)$('#bkWarnTxt').innerHTML=days==null?'<b>ยังไม่เคยสำรองข้อมูลระบบ</b> — แนะนำให้สำรองทันที แล้วทำทุกสัปดาห์':`<b>ไม่ได้สำรองข้อมูลมา ${days} วัน</b> (ล่าสุด ${thDT(LASTBK.at)}) — แนะนำให้สำรองทุก ${BK_DAYS} วัน`}}
 const DN_COL=['#1f6feb','#f2b705','#0f9d58','#e8590c','#8b5cf6','#0ea5a4','#db2777','#64748b'],DN_SIG={};
 function renderDonut(sel,key){const el=$(sel);if(!el)return;const g={};S.items.forEach(i=>{const k=i[key]||'ไม่ระบุ';g[k]=g[k]||{n:0,q:0};g[k].n++;g[k].q+=(i.qty||0)});
  const arr=Object.entries(g).sort((a,b)=>b[1].n-a[1].n),tot=arr.reduce((s,[,v])=>s+v.n,0),totQ=arr.reduce((s,[,v])=>s+v.q,0);
@@ -162,11 +168,11 @@ function audit(msg,refs){if(mode!=='fb'||!user)return;const {FS,db}=fb;FS.addDoc
 /* ---------- backup / restore ---------- */
 async function backup(){const b=$('#bkBtn');b.disabled=true;b.textContent='กำลังรวบรวมข้อมูล…';
  try{let data;if(mode==='fb'){const {FS,db}=fb;const get=async c=>{const s=await FS.getDocs(FS.collection(db,c));const o={};s.forEach(d=>{o[d.id]=d.data()});return o};
-   data={items:await get('items'),loans:await get('loans'),dmg:await get('dmg'),meta:await get('meta'),roles:rolesOk?await get('roles'):{}}}
+   data={items:await get('items'),loans:await get('loans'),dmg:await get('dmg'),meta:await get('meta'),roles:rolesOk?await get('roles'):{},audit:isAdm()?await get('audit').catch(()=>({})):{}}}
   else data={items:Object.fromEntries(S.items.map(x=>[x.id,x])),loans:Object.fromEntries(S.loans.map(x=>[x.id,x])),dmg:Object.fromEntries((S.dmg||[]).map(x=>[x.id,x])),meta:{state:{seq:S.seq}},roles:{}};
   const out={app:'EQPT',version:1,exportedAt:new Date().toISOString(),by:me()||'demo',counts:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,Object.keys(v).length])),data};
-  saveFile('EQPT-backup_'+today()+'.json',JSON.stringify(out),'application/json');audit('สำรองข้อมูลทั้งหมด');
-  $('#bkMsg').textContent=`สำรองแล้ว: อุปกรณ์ ${out.counts.items} · ใบยืม ${out.counts.loans} · ชำรุด ${out.counts.dmg}`}
+  saveFile('EQPT-backup_'+today()+'.json',JSON.stringify(out),'application/json');audit('สำรองข้อมูลทั้งหมด');if(mode==='fb'){const {FS,db}=fb;const c={items:out.counts.items||0,loans:out.counts.loans||0,dmg:out.counts.dmg||0,audit:out.counts.audit||0};FS.setDoc(FS.doc(db,'meta','backup'),{at:out.exportedAt,by:me(),counts:c}).catch(e=>console.warn('backup stamp',e))}
+  $('#bkMsg').textContent=`สำรองแล้ว: อุปกรณ์ ${out.counts.items} · ใบยืม ${out.counts.loans} · ชำรุด ${out.counts.dmg}`+(out.counts.audit?` · ประวัติ ${out.counts.audit}`:'')}
  catch(e){toast('สำรองไม่สำเร็จ: '+(e.code||e.message))}b.disabled=false;b.textContent='สำรองข้อมูลทั้งหมด (.json)'}
 let pendingRestore=null;
 async function restorePick(file){try{const o=JSON.parse(await file.text());if(o.app!=='EQPT'||!o.data)throw new Error('ไม่ใช่ไฟล์สำรองของระบบนี้');pendingRestore=o;
@@ -174,7 +180,7 @@ async function restorePick(file){try{const o=JSON.parse(await file.text());if(o.
  catch(e){toast('อ่านไฟล์ไม่สำเร็จ: '+e.message)}}
 async function restoreGo(btn){const o=pendingRestore;if(!o)return;if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='ยืนยันกู้คืน? ข้อมูลที่มีเลขเดียวกันจะถูกแทนที่';return}
  btn.disabled=true;btn.textContent='กำลังกู้คืน…';
- try{if(mode==='fb'){const {FS,db}=fb,ops=[];['items','loans','dmg','meta','roles'].forEach(c=>Object.entries(o.data[c]||{}).forEach(([id,v])=>ops.push([c,id,v])));
+ try{if(mode==='fb'){const {FS,db}=fb,ops=[];['items','loans','dmg','meta','roles'].forEach(c=>Object.entries(o.data[c]||{}).forEach(([id,v])=>{if(!(c==='meta'&&id==='backup'))ops.push([c,id,v])}));
    for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>b.set(FS.doc(db,c,id),v));await b.commit()}audit('กู้คืนจากไฟล์สำรอง '+o.exportedAt)}
   else{S.items=Object.values(o.data.items||{});S.loans=Object.values(o.data.loans||{});S.dmg=Object.values(o.data.dmg||{});S.seq=(o.data.meta&&o.data.meta.state&&o.data.meta.state.seq)||{};save('กู้คืนแล้ว')}
   toast('กู้คืนข้อมูลเรียบร้อย');pendingRestore=null;$('#rsGo').hidden=true}
@@ -567,7 +573,7 @@ document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closes
  if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-accdel]');if(!t)return;const em=t.dataset.accdel;
  if(!t.dataset.sure){t.dataset.sure=1;t.textContent='ยืนยัน?';return}setRole(em,'',`ลบสิทธิ์ ${em}`)});
-$('#bkBtn').addEventListener('click',backup);
+$('#bkBtn').addEventListener('click',backup);$('#bkWarnGo').addEventListener('click',()=>backup());
 $('#rsFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)restorePick(f);e.target.value=''});
 $('#rsGo').addEventListener('click',e=>restoreGo(e.target));
 $('#auBtn').addEventListener('click',loadAudit);$('#mqBtn').addEventListener('click',loadQuota);

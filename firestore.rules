@@ -44,7 +44,12 @@ service cloud.firestore {
       allow update: if isAdmin() || (isStaff() && stamped());
       allow delete: if isStaff();
     }
-    match /meta/{id}  { allow read: if isReader(); allow write: if isUser() && request.resource.data.keys().hasOnly(['seq', 'updatedBy', 'updatedAt']); }
+    match /meta/{id}  {
+      allow read: if isReader();
+      // meta/state = เลขที่เอกสาร (ผู้ใช้ทุกคนอัปเดตได้) · meta/backup = เวลาสำรองข้อมูลล่าสุด (เฉพาะผู้ดูแล)
+      allow write: if (id != 'backup' && isUser() && request.resource.data.keys().hasOnly(['seq', 'updatedBy', 'updatedAt']))
+        || (id == 'backup' && isAdmin() && request.resource.data.keys().hasOnly(['at', 'by', 'counts']) && request.resource.data.by == email());
+    }
     // คำขอเข้าใช้งาน: ผู้ที่ล็อกอินแต่ยังไม่มีสิทธิ์ บันทึกคำขอของตัวเองได้เท่านั้น ผู้ดูแลอ่าน/ลบ
     match /requests/{id} {
       allow read, delete: if isAdmin();
