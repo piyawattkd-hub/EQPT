@@ -292,13 +292,13 @@ addEventListener('hashchange',route);
 /* ---------- grouped nav ---------- */
 function syncNav(){document.querySelectorAll('#nav .ng').forEach(g=>{const as=[...g.querySelectorAll('.ng-m a')],vis=as.filter(a=>!a.hidden&&getComputedStyle(a).display!=='none');g.hidden=!vis.length;g.classList.toggle('on',as.some(a=>a.classList.contains('on')));
  const n=vis.reduce((s,a)=>s+(parseInt((a.querySelector('.cnt')||{}).textContent)||0),0),c=g.querySelector('.ng-c');if(c)c.textContent=n||''})}
-let ngOpen=null,ngT=0;
+let ngOpen=null,ngT=0,ngHov=0;
 function ngClose(){if(!ngOpen)return;ngOpen.classList.remove('open');ngOpen.querySelector('.ng-b').setAttribute('aria-expanded','false');ngOpen=null}
 function ngShow(g){if(ngOpen&&ngOpen!==g)ngClose();const b=g.querySelector('.ng-b'),m=g.querySelector('.ng-m'),r=b.getBoundingClientRect();
  m.style.top=Math.round(r.bottom+4)+'px';g.classList.add('open');const w=m.offsetWidth;m.style.left=Math.round(Math.max(8,Math.min(r.left,innerWidth-w-8)))+'px';b.setAttribute('aria-expanded','true');ngOpen=g}
 document.querySelectorAll('#nav .ng').forEach(g=>{const b=g.querySelector('.ng-b');
- b.addEventListener('click',e=>{e.stopPropagation();ngOpen===g?ngClose():ngShow(g)});
- if(matchMedia('(hover:hover)').matches){g.addEventListener('mouseenter',()=>{clearTimeout(ngT);ngShow(g)});g.addEventListener('mouseleave',()=>{ngT=setTimeout(()=>{if(ngOpen===g)ngClose()},180)})}
+ b.addEventListener('click',e=>{e.stopPropagation();if(ngOpen===g&&Date.now()-ngHov>700){ngClose()}else ngShow(g)});
+ if(matchMedia('(hover:hover)').matches){g.addEventListener('mouseenter',()=>{clearTimeout(ngT);if(ngOpen!==g)ngHov=Date.now();ngShow(g)});g.addEventListener('mouseleave',()=>{ngT=setTimeout(()=>{if(ngOpen===g)ngClose()},180)})}
  g.querySelector('.ng-m').addEventListener('click',()=>ngClose())});
 document.addEventListener('click',e=>{if(ngOpen&&!ngOpen.contains(e.target))ngClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')ngClose()});
