@@ -195,7 +195,7 @@ const fromBE=t=>{const m=String(t).trim().match(/^(\d{1,2})\D(\d{1,2})\D(\d{4})$
 const CAL_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 function mountDP(root){root.querySelectorAll('input[type=date]').forEach(h=>{
  h.type='hidden';const w=document.createElement('span');w.className='dp';
- w.innerHTML=`<input class="dpv mono" inputmode="numeric" placeholder="วว/ดด/ปปปป" autocomplete="off" aria-label="วันที่ (วัน/เดือน/ปี พ.ศ.)"><button type="button" class="dpb" aria-label="เปิดปฏิทิน">${CAL_ICO}</button>`;
+ w.innerHTML=`<input class="dpv mono" inputmode="numeric" placeholder="วว/ดด/ปปปป" aria-label="วันที่ (วัน/เดือน/ปี พ.ศ.)" autocomplete="off"><button type="button" class="dpb" aria-label="เปิดปฏิทิน">${CAL_ICO}</button>`;
  h.after(w);const v=w.querySelector('.dpv');v._h=h;v.value=toBE(h.value);
  v.addEventListener('change',()=>{if(!v.value.trim()){h.value='';v.classList.remove('bad');return}const iso=fromBE(v.value);if(iso){h.value=iso;v.value=toBE(iso);v.classList.remove('bad');h.dispatchEvent(new Event('change',{bubbles:true}))}else v.classList.add('bad')});
  w.querySelector('.dpb').addEventListener('click',e=>{e.stopPropagation();openCal(h,w)});
@@ -340,7 +340,7 @@ function renderItems(){
 let OPTS='';
 function lockDup(){const sel=[...document.querySelectorAll('.bi')],used=sel.map(e=>e.value);sel.forEach((e,k)=>e.querySelectorAll('option[value]').forEach(o=>{if(!o.value)return;const it=IM[o.value];const dup=used.some((u,j)=>j!==k&&u===o.value&&it&&it.qty<=1);o.disabled=!(avail(o.value)>0)||dup}))}
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('bi'))lockDup()});
-const lineRow=n=>`<tr><td>${n}.</td><td><select class="bi" aria-label="อุปกรณ์ลำดับ ${n}">${OPTS}</select></td><td class="q"><input class="bq" type="number" min="1" value="1" aria-label="จำนวน"></td><td class="x"><button type="button" class="btn g s rmLine" aria-label="ลบรายการ">×</button></td></tr>`;
+const lineRow=n=>`<tr><td>${n}.</td><td><select class="bi" aria-label="อุปกรณ์ลำดับ ${n}">${OPTS}</select></td><td class="q"><input class="bq" type="number" min="1" value="1" aria-label="จำนวน" autocomplete="off"></td><td class="x"><button type="button" class="btn g s rmLine" aria-label="ลบรายการ">×</button></td></tr>`;
 function setLines(n){$('#bLines').innerHTML=Array.from({length:n},(_,i)=>lineRow(i+1)).join('');lockDup()}
 setLines(5);
 $('#addLine').addEventListener('click',()=>{const tb=$('#bLines'),n=tb.rows.length+1;tb.insertAdjacentHTML('beforeend',lineRow(n));lockDup();tb.rows[n-1].querySelector('.bi').focus()});
@@ -381,14 +381,14 @@ function openReturn(id){
  location.hash='return';
  $('#retPanel').innerHTML=`<div class="sec-h"><h2>รับคืน ${esc(l.no)}</h2>${pill(l)}</div>
  <p style="margin:0 0 12px">${esc(l.name)} · ${esc(l.dept)}<br><span class="muted">ยืม ${thD(l.date)} · กำหนดคืน ${thD(l.due)}</span></p>
- <form id="fRet" class="form" novalidate>
-  <label><span class="lbl">ชื่อ-สกุลผู้ส่งคืน</span><input id="r_name" value="${esc(l.name)}" required></label>
-  <label><span class="lbl">หน่วยงาน</span><input id="r_dept" value="${esc(l.dept)}" list="depts"></label>
-  <label><span class="lbl">วันที่คืน</span><input type="date" id="r_date" value="${today()}" required></label>
-  <label><span class="lbl">เวลา</span><input type="time" id="r_time" value="${nowT()}"></label>
-  <div class="full"><span class="lbl">สภาพอุปกรณ์ที่รับคืน</span>${l.lines.map((x,i)=>`<div class="rl"><div class="rr"><span>${esc(item(x.item).name)} <span class="mono muted" style="font-size:13px">${esc(item(x.item).asset)}</span></span><select data-c="${i}" aria-label="สภาพ"><option value="ok">ปกติ</option><option value="dmg">ชำรุด</option><option value="lost">สูญหาย</option></select></div><textarea data-dd="${i}" rows="2" hidden aria-label="รายละเอียด"></textarea></div>`).join('')}</div>
-  <label class="full"><span class="lbl">หมายเหตุ</span><input id="r_note"></label>
-  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้รับมอบ</span><input id="r_staff" value="${esc(l.staff)}" list="staffs" required></label>
+ <form autocomplete="off" id="fRet" class="form" novalidate>
+  <label><span class="lbl">ชื่อ-สกุลผู้ส่งคืน</span><input id="r_name" value="${esc(l.name)}" required autocomplete="off"></label>
+  <label><span class="lbl">หน่วยงาน</span><input id="r_dept" value="${esc(l.dept)}" list="depts" autocomplete="off"></label>
+  <label><span class="lbl">วันที่คืน</span><input type="date" id="r_date" value="${today()}" required autocomplete="off"></label>
+  <label><span class="lbl">เวลา</span><input type="time" id="r_time" value="${nowT()}" autocomplete="off"></label>
+  <div class="full"><span class="lbl">สภาพอุปกรณ์ที่รับคืน</span>${l.lines.map((x,i)=>`<div class="rl"><div class="rr"><span>${esc(item(x.item).name)} <span class="mono muted" style="font-size:13px">${esc(item(x.item).asset)}</span></span><select data-c="${i}" aria-label="สภาพ"><option value="ok">ปกติ</option><option value="dmg">ชำรุด</option><option value="lost">สูญหาย</option></select></div><textarea autocomplete="off" data-dd="${i}" rows="2" hidden aria-label="รายละเอียด"></textarea></div>`).join('')}</div>
+  <label class="full"><span class="lbl">หมายเหตุ</span><input id="r_note" autocomplete="off"></label>
+  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้รับมอบ</span><input id="r_staff" value="${esc(l.staff)}" list="staffs" required autocomplete="off"></label>
   <div class="full"><div class="err" id="rErr"></div><div class="actions"><button class="btn r" type="submit">ยืนยันรับคืนครบถ้วน</button></div></div>
  </form>`;
  mountDP($('#retPanel'));markReq($('#retPanel'));

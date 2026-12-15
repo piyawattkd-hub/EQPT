@@ -41,21 +41,21 @@
 
 <section class="v" id="v-borrow">
  <div class="sec-h"><h2>ออกใบยืมอุปกรณ์</h2><span class="muted">เลขที่เอกสารถัดไป: <b id="nextNo"></b></span></div>
- <form id="fBorrow" class="form" novalidate>
-  <label><span class="lbl">วันที่ยืม (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="b_date" required></label>
-  <label><span class="lbl">กำหนดคืน (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="b_due" required></label>
-  <label><span class="lbl">ชื่อ-สกุล (ผู้ยืม / ผู้รับมอบ)</span><input id="b_name" autocomplete="name" required></label>
-  <label><span class="lbl">หน่วยงาน</span><input id="b_dept" list="depts" required></label>
-  <label><span class="lbl">ตำแหน่ง</span><input id="b_pos"></label>
-  <label><span class="lbl">เบอร์ติดต่อ</span><input id="b_tel" inputmode="tel"></label>
+ <form autocomplete="off" id="fBorrow" class="form" novalidate>
+  <label><span class="lbl">วันที่ยืม (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="b_date" required autocomplete="off"></label>
+  <label><span class="lbl">กำหนดคืน (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="b_due" required autocomplete="off"></label>
+  <label><span class="lbl">ชื่อ-สกุล (ผู้ยืม / ผู้รับมอบ)</span><input id="b_name" required autocomplete="off"></label>
+  <label><span class="lbl">หน่วยงาน</span><input id="b_dept" list="depts" required autocomplete="off"></label>
+  <label><span class="lbl">ตำแหน่ง</span><input id="b_pos" autocomplete="off"></label>
+  <label><span class="lbl">เบอร์ติดต่อ</span><input id="b_tel" inputmode="tel" autocomplete="off"></label>
   <label class="full"><span class="lbl">เลขที่ใบงานในระบบแจ้งซ่อม</span><input id="b_wo" placeholder="เช่น WO-2569-00123" autocomplete="off"></label>
-  <label class="full"><span class="lbl">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ</span><input id="b_purpose" required></label>
+  <label class="full"><span class="lbl">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ</span><input id="b_purpose" required autocomplete="off"></label>
   <div class="full">
    <span class="lbl">รายการอุปกรณ์ — เลือกจากทะเบียนอุปกรณ์ จัดกลุ่มตามหมวดทรัพย์สิน</span>
    <table class="lines"><tbody id="bLines"></tbody></table>
    <button type="button" class="btn g s" id="addLine">+ เพิ่มรายการ</button>
   </div>
-  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้ส่งมอบ</span><input id="b_staff" list="staffs" required></label>
+  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้ส่งมอบ</span><input id="b_staff" list="staffs" required autocomplete="off"></label>
   <p class="full hint">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
   <div class="full"><div class="err" id="bErr"></div><div class="actions"><button class="btn r" type="submit">บันทึกและออกใบยืม</button><button class="btn g" type="reset">ล้างฟอร์ม</button></div></div>
  </form>
@@ -75,7 +75,7 @@
 <section class="v" id="v-records">
  <div class="sec-h"><h2>ทะเบียนใบยืม</h2><span class="muted" id="recCount"></span></div>
  <div class="filters">
-  <input id="q" type="search" placeholder="ค้นหาเลขที่ ชื่อ หน่วยงาน หรืออุปกรณ์">
+  <input id="q" type="search" placeholder="ค้นหาเลขที่ ชื่อ หน่วยงาน หรืออุปกรณ์" autocomplete="off">
   <select id="fs"><option value="">ทุกสถานะ</option><option value="open">ยืมอยู่</option><option value="late">เกินกำหนด</option><option value="done">คืนแล้ว</option><option value="dmg">คืน-มีชำรุด/สูญหาย</option></select>
   <button class="btn g" id="csv">ส่งออก CSV</button>
  </div>
@@ -86,7 +86,7 @@
 <section class="v" id="v-items">
  <div class="sec-h"><h2>ทะเบียนอุปกรณ์</h2><span class="muted" id="itemCount"></span></div>
  <div class="filters" style="grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto">
-  <input id="iq" type="search" placeholder="ค้นหาเลขที่ทรัพย์สิน หรือชื่อ/รุ่น">
+  <input id="iq" type="search" placeholder="ค้นหาเลขที่ทรัพย์สิน หรือชื่อ/รุ่น" autocomplete="off">
   <select id="icf" aria-label="หมวดทรัพย์สิน"></select>
   <select id="ief" aria-label="ประเภทพลังงาน"></select>
   <select id="isf" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option>พร้อมให้ยืม</option><option>ถูกยืม</option><option>ชำรุด</option><option>ส่งซ่อม</option><option>งดให้ยืม</option><option>สูญหาย</option></select>
@@ -94,15 +94,15 @@
  </div>
  <div class="panel" id="iPanel" style="display:none;margin-bottom:18px">
    <div class="sec-h"><h2 id="iTitle">เพิ่มอุปกรณ์</h2></div>
-   <form id="fItem" class="form" novalidate style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">
-    <label><span class="lbl">เลขที่ทรัพย์สิน</span><input id="i_asset" inputmode="numeric" required></label>
-    <label><span class="lbl">หมวดทรัพย์สิน</span><input id="i_cat" list="cats" required></label>
-    <label class="full"><span class="lbl">ชื่อทรัพย์สิน/รุ่น</span><input id="i_name" required></label>
+   <form autocomplete="off" id="fItem" class="form" novalidate style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">
+    <label><span class="lbl">เลขที่ทรัพย์สิน</span><input id="i_asset" inputmode="numeric" required autocomplete="off"></label>
+    <label><span class="lbl">หมวดทรัพย์สิน</span><input id="i_cat" list="cats" required autocomplete="off"></label>
+    <label class="full"><span class="lbl">ชื่อทรัพย์สิน/รุ่น</span><input id="i_name" required autocomplete="off"></label>
     <label><span class="lbl">ประเภทพลังงาน</span><select id="i_energy"><option>ไม่ต้องใช้พลังงาน</option><option>ไฟฟ้า</option><option>แบตเตอรี่</option><option>น้ำมันเชื้อเพลิง</option><option>ก๊าซ / แก๊สเชื้อเพลิง</option></select></label>
-    <label><span class="lbl">จำนวน</span><input id="i_qty" type="number" min="1" value="1" required></label>
+    <label><span class="lbl">จำนวน</span><input id="i_qty" type="number" min="1" value="1" required autocomplete="off"></label>
     <label><span class="lbl">สถานะ</span><select id="i_status"><option>พร้อมให้ยืม</option><option>งดให้ยืม</option><option>สูญหาย</option></select></label>
     <label><span class="lbl">สภาพ</span><select id="i_cond"><option>พร้อมใช้</option><option>ชำรุด</option><option>ส่งซ่อม</option></select></label>
-    <label><span class="lbl">วันที่ได้มา</span><input id="i_acq" type="date"></label>
+    <label><span class="lbl">วันที่ได้มา</span><input id="i_acq" type="date" autocomplete="off"></label>
     <div class="full"><div class="err" id="iErr"></div><div class="actions"><button class="btn r" type="submit">บันทึกอุปกรณ์</button><button class="btn g" type="button" id="iCancel">ยกเลิก</button></div></div>
    </form>
    <datalist id="cats"></datalist>
@@ -139,7 +139,7 @@
  <div class="sec-h"><h2>รายงานอุปกรณ์ชำรุด / สูญหาย รอตัดจำหน่าย</h2><span class="muted" id="dmgCount"></span></div>
  <div class="kpis" id="dmgKpis"></div>
  <div class="filters" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto">
-  <input id="dq" type="search" placeholder="ค้นหาเลขที่ทรัพย์สิน ชื่อ ใบยืม หรือรายละเอียด">
+  <input id="dq" type="search" placeholder="ค้นหาเลขที่ทรัพย์สิน ชื่อ ใบยืม หรือรายละเอียด" autocomplete="off">
   <select id="dsf" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option>รอตัดจำหน่าย</option><option>ส่งซ่อม</option><option>กลับมาใช้งาน</option><option>ตัดจำหน่ายแล้ว</option></select>
   <button class="btn g" id="dCsv" type="button">ส่งออก CSV</button>
  </div>
@@ -253,6 +253,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=16"></script>
+<script src="assets/app.js?v=17"></script>
 </body>
 </html>
