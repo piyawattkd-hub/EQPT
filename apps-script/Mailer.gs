@@ -16,7 +16,7 @@ const CFG = {
   sender: 'dad.imboq.eqip@gmail.com',           // บัญชีที่ติดตั้งสคริปต์นี้ (ใช้แสดงผลเท่านั้น)
   notifyTo: ['piyawat.tkd@gmail.com']         // ผู้รับแจ้งเมื่อมีคนขอเข้าใช้งาน
 };
-const ROLE_TH = { manager: 'ผู้จัดการ', user: 'ผู้ใช้ทั่วไป', staff: 'เจ้าหน้าที่ส่วนคลังสินค้า', admin: 'ผู้ดูแลระบบ' };
+const ROLE_TH = { manager: 'ผู้จัดการ', staff: 'เจ้าหน้าที่ส่วนคลังสินค้า', admin: 'ผู้ดูแลระบบ' };
 
 /** รันครั้งแรกเพื่ออนุญาตสิทธิ์ Gmail และสร้างป้ายกำกับ */
 function setup() {

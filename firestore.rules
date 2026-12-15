@@ -1,8 +1,7 @@
 rules_version = '2';
 // กฎความปลอดภัย Firestore — ระบบยืม-คืนอุปกรณ์ EQPT (ฉบับแยกสิทธิ์ + ป้องกันการปลอมผู้ทำรายการ)
-// บทบาทเก็บที่ roles/{อีเมลตัวพิมพ์เล็ก} = { role: 'manager' | 'user' | 'staff' | 'admin' }
+// บทบาทเก็บที่ roles/{อีเมลตัวพิมพ์เล็ก} = { role: 'manager' | 'staff' | 'admin' }
 //   manager = ผู้จัดการ : ดูข้อมูลและรายงานได้อย่างเดียว (แก้ไขอะไรไม่ได้)
-//   user  = ผู้ใช้ทั่วไป : ออกใบยืม รับคืน (แจ้งชำรุด/สูญหายได้)
 //   staff = เจ้าหน้าที่ส่วนคลังสินค้า : + แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย
 //   admin = ผู้ดูแลระบบ : + จัดการผู้ใช้ สำรอง/กู้คืน
 // เจ้าของ piyawat.tkd@gmail.com เป็นผู้ดูแลเสมอ
@@ -15,7 +14,8 @@ service cloud.firestore {
     function role() { return get(/databases/$(database)/documents/roles/$(email())).data.role; }
     function isAdmin() { return isOwner() || (hasRole() && role() == 'admin'); }
     function isStaff() { return isAdmin() || (hasRole() && role() == 'staff'); }
-    function isUser()  { return isStaff() || (hasRole() && role() == 'user'); }
+    // ยกเลิกบทบาท 'ผู้ใช้ทั่วไป' แล้ว — ผู้ออกใบยืม/รับคืนได้ คือ เจ้าหน้าที่ส่วนคลังสินค้า และผู้ดูแลระบบ
+    function isUser()  { return isStaff(); }
     function isReader() { return isUser() || (hasRole() && role() == 'manager'); }
     // ทุกการแก้ไขต้องประทับอีเมลของผู้ทำรายการจริง (ปลอมเป็นคนอื่นไม่ได้)
     function stamped() { return request.resource.data.get('updatedBy', '') == email(); }
@@ -28,7 +28,6 @@ service cloud.firestore {
       allow read: if isReader();
       allow create: if isAdmin() || (isStaff() && stamped());
       allow delete: if isStaff();
-      // ผู้ใช้ทั่วไปแก้ได้เฉพาะสภาพ/สถานะ (ตอนรับคืนแบบชำรุดหรือสูญหาย)
       allow update: if isAdmin() || (isStaff() && stamped())
         || (isUser() && stamped() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cond', 'status', 'updatedBy', 'updatedAt']));
     }
