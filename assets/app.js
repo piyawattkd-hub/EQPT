@@ -50,6 +50,7 @@ function isStaff(){const r=myRole();return r==='admin'||r==='staff'}
 const ROLE_TH={manager:'ผู้จัดการ',user:'ผู้ใช้ทั่วไป',staff:'เจ้าหน้าที่พัสดุ',admin:'ผู้ดูแลระบบ'};
 function isMgr(){return myRole()==='manager'}
 function applyRole(){document.body.classList.toggle('ro',isMgr());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
+function applyRoleNav(){if(typeof syncNav==='function')syncNav()}
 function syncLabel(){applyRole();
  const e=$('#sync');if(e)e.textContent=mode==='fb'?(user?user.email:'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';
  const led=document.querySelector('.led');if(led)led.style.background=mode==='fb'?(user?'#3ddc84':'#ff5c4d'):'#f2b705';
@@ -113,7 +114,7 @@ async function save(msg){
  syncLabel();
 }
 /* ---------- users (config/access) ---------- */
-function renderAccess(){applyRole();refreshAccUI();migrate();renderReqs();renderBk();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
+function renderAccess(){applyRole();applyRoleNav();refreshAccUI();migrate();renderReqs();renderBk();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
  const box=$('#accList');if(!box)return;
  if(!rolesOk){box.innerHTML='<p class="muted" style="margin:0">ระบบสิทธิ์แบบใหม่ยังไม่เปิดใช้ — กรุณา Publish กฎ Firestore ฉบับล่าสุด (ดู README) จากนั้นรายชื่อเดิมจะถูกย้ายมาให้อัตโนมัติ</p>';return}
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -166,7 +167,7 @@ function writeReq(){try{const {FS,db}=fb;if(!user)return;const em=me();FS.setDoc
 function renderReqs(){const c=$('#rqCnt'),box=$('#rqList'),num=$('#rqNum');
  const list=Object.entries(REQS).filter(([e])=>!ROLES[e]).sort((a,b)=>String(b[1].at||'').localeCompare(String(a[1].at||'')));
  if(isAdm()&&rolesOk)Object.keys(REQS).filter(e=>ROLES[e]).forEach(e=>{try{fb.FS.deleteDoc(fb.FS.doc(fb.db,'requests',e)).catch(()=>{})}catch(_){}});
- if(c)c.textContent=isAdm()&&list.length?list.length:'';if(num)num.textContent=list.length?`(${list.length} รายการ)`:'';
+ if(c)c.textContent=isAdm()&&list.length?list.length:'';if(typeof syncNav==='function')syncNav();if(num)num.textContent=list.length?`(${list.length} รายการ)`:'';
  if(!box)return;
  box.innerHTML=list.map(([e,r])=>`<div class="acc new"><div class="who"><b>${esc(r.name||'(ไม่ระบุชื่อ)')}</b><span class="mono">${esc(e)}</span><br><small>ล่าสุด ${thDT(r.at)} · พยายามเข้า ${esc(r.count||1)} ครั้ง</small></div><select data-rqrole="${esc(e)}" aria-label="บทบาท" style="width:auto;min-height:38px">${['manager','user','staff','admin'].map(k=>`<option value="${k}"${k==='user'?' selected':''}>${ROLE_TH[k]}</option>`).join('')}</select><button class="btn r s" data-rqok="${esc(e)}" type="button">อนุมัติ</button><button class="btn g s" data-rqno="${esc(e)}" type="button">ปฏิเสธ</button></div>`).join('')||'<p class="muted" style="margin:0">ไม่มีคำขอค้างอยู่</p>'}
 async function rqDel(em){try{await fb.FS.deleteDoc(fb.FS.doc(fb.db,'requests',em));return true}catch(e){toast('ลบคำขอไม่สำเร็จ: '+(e.code||e.message));return false}}
@@ -274,10 +275,25 @@ const VIEWS=['overview','borrow','return','records','report','items','damaged','
 function route(){
  let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if(v==='design'&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
- document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));if(typeof syncNav==='function')syncNav();
  if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
 }
 addEventListener('hashchange',route);
+/* ---------- grouped nav ---------- */
+function syncNav(){document.querySelectorAll('#nav .ng').forEach(g=>{const as=[...g.querySelectorAll('.ng-m a')],vis=as.filter(a=>!a.hidden&&getComputedStyle(a).display!=='none');g.hidden=!vis.length;g.classList.toggle('on',as.some(a=>a.classList.contains('on')));
+ const n=vis.reduce((s,a)=>s+(parseInt((a.querySelector('.cnt')||{}).textContent)||0),0),c=g.querySelector('.ng-c');if(c)c.textContent=n||''})}
+let ngOpen=null,ngT=0;
+function ngClose(){if(!ngOpen)return;ngOpen.classList.remove('open');ngOpen.querySelector('.ng-b').setAttribute('aria-expanded','false');ngOpen=null}
+function ngShow(g){if(ngOpen&&ngOpen!==g)ngClose();const b=g.querySelector('.ng-b'),m=g.querySelector('.ng-m'),r=b.getBoundingClientRect();
+ m.style.top=Math.round(r.bottom+4)+'px';g.classList.add('open');const w=m.offsetWidth;m.style.left=Math.round(Math.max(8,Math.min(r.left,innerWidth-w-8)))+'px';b.setAttribute('aria-expanded','true');ngOpen=g}
+document.querySelectorAll('#nav .ng').forEach(g=>{const b=g.querySelector('.ng-b');
+ b.addEventListener('click',e=>{e.stopPropagation();ngOpen===g?ngClose():ngShow(g)});
+ if(matchMedia('(hover:hover)').matches){g.addEventListener('mouseenter',()=>{clearTimeout(ngT);ngShow(g)});g.addEventListener('mouseleave',()=>{ngT=setTimeout(()=>{if(ngOpen===g)ngClose()},180)})}
+ g.querySelector('.ng-m').addEventListener('click',()=>ngClose())});
+document.addEventListener('click',e=>{if(ngOpen&&!ngOpen.contains(e.target))ngClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')ngClose()});
+addEventListener('resize',ngClose);$('#nav').addEventListener('scroll',ngClose);addEventListener('scroll',()=>{if(ngOpen)ngShow(ngOpen)},{passive:true});
+addEventListener('hashchange',()=>{ngClose();syncNav()});
 
 function render(){
  const open=S.loans.filter(l=>!l.ret),late=open.filter(l=>status(l)==='late');
@@ -344,7 +360,7 @@ function renderReport(){
 let rpLoading=false;
 function renderDamaged(){
  const D=S.dmg||[],c=k=>D.filter(d=>d.status===k).length,pend=c('รอตัดจำหน่าย')+c('ส่งซ่อม');
- $('#dmgCnt').textContent=pend||'';
+ $('#dmgCnt').textContent=pend||'';if(typeof syncNav==='function')syncNav();
  $('#dmgKpis').innerHTML=[['รอตัดจำหน่าย','red','รอพิจารณา'],['ส่งซ่อม','blue','อยู่ระหว่างซ่อม'],['กลับมาใช้งาน','ok','ซ่อมเสร็จ/พบคืน'],['ตัดจำหน่ายแล้ว','','ปิดรายการ']].map(([k,cl,sub])=>`<div class="kpi ${cl}"><span class="kl">${k}</span><b>${c(k)}</b><small>${sub}</small></div>`).join('');
  const q=$('#dq').value.trim().toLowerCase(),f=$('#dsf').value,LS=id=>S.loans.find(x=>x.id===id);
  const rows=[...D].reverse().filter(d=>{const it=item(d.item),l=LS(d.loan)||{};return (!f||d.status===f)&&(!q||[it.asset,it.name,l.no,l.name,l.dept,d.detail].join(' ').toLowerCase().includes(q))});

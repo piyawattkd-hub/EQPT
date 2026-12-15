@@ -327,3 +327,22 @@ body.ro #nav a[href="#borrow"],body.ro #nav a[href="#return"],body.ro a.muted[hr
 .ms-tip{margin:6px 0 0;font-size:12.5px;color:var(--mut)}
 .ms-pull{align-self:flex-start;margin-top:8px;background:none;border:0;padding:0;color:var(--sl);font-size:13px;text-decoration:underline;cursor:pointer}
 @media(max-width:480px){.ms-add.cat{flex-wrap:wrap}.ms-add.cat input:first-child{flex:1 1 100%}}
+/* grouped nav */
+#nav{align-items:stretch}
+.ng{position:relative;display:flex;flex:none}
+.ng[hidden]{display:none}
+.ng-b{display:flex;align-items:center;gap:8px;padding:11px 14px;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;background:none;color:#8fa1ba;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.ng-b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ng-b .chev{width:14px;height:14px;opacity:.7;transition:transform .2s}
+.ng-b:hover,.ng.open .ng-b{background:#ffffff0d;color:#fff}
+.ng.on .ng-b{color:#fff;border-color:#f2b705;background:#ffffff12}
+.ng.open .chev{transform:rotate(180deg)}
+.ng-m{position:fixed;z-index:60;display:none;min-width:220px;padding:6px;border-radius:10px;background:#0f1a2c;border:1px solid #263a57;box-shadow:0 18px 40px -12px #000a,0 0 0 1px #f2b70514;flex-direction:column;gap:2px}
+.ng.open .ng-m{display:flex;animation:ngIn .16s ease-out}
+@keyframes ngIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ng-m::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+#nav .ng-m a{border:0;border-radius:7px;padding:10px 12px;color:#c3cfe0;background:none}
+#nav .ng-m a:hover{background:#ffffff12;color:#fff}
+#nav .ng-m a.on{background:linear-gradient(90deg,#f2b70524,#f2b70508);color:#fff;box-shadow:inset 3px 0 0 #f2b705}
+@media(max-width:600px){.ng-b{padding:10px 11px}.ng-b .ng-l{font-size:14px}}
+@media print{.ng-m{display:none!important}}
