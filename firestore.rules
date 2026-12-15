@@ -3,7 +3,7 @@ rules_version = '2';
 // บทบาทเก็บที่ roles/{อีเมลตัวพิมพ์เล็ก} = { role: 'manager' | 'user' | 'staff' | 'admin' }
 //   manager = ผู้จัดการ : ดูข้อมูลและรายงานได้อย่างเดียว (แก้ไขอะไรไม่ได้)
 //   user  = ผู้ใช้ทั่วไป : ออกใบยืม รับคืน (แจ้งชำรุด/สูญหายได้)
-//   staff = เจ้าหน้าที่พัสดุ : + แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย
+//   staff = เจ้าหน้าที่ส่วนคลังสินค้า : + แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย
 //   admin = ผู้ดูแลระบบ : + จัดการผู้ใช้ สำรอง/กู้คืน
 // เจ้าของ piyawat.tkd@gmail.com เป็นผู้ดูแลเสมอ
 service cloud.firestore {
@@ -51,7 +51,7 @@ service cloud.firestore {
       allow write: if (id != 'backup' && isUser() && request.resource.data.keys().hasOnly(['seq', 'updatedBy', 'updatedAt']))
         || (id == 'backup' && isAdmin() && request.resource.data.keys().hasOnly(['at', 'by', 'counts']) && request.resource.data.by == email());
     }
-    // Master Data (หน่วยงาน เจ้าหน้าที่ หมวด ประเภทพลังงาน): ทุกคนอ่านได้ · เจ้าหน้าที่พัสดุ/ผู้ดูแลแก้ไข
+    // Master Data (หน่วยงาน เจ้าหน้าที่ หมวด ประเภทพลังงาน): ทุกคนอ่านได้ · เจ้าหน้าที่ส่วนคลังสินค้า/ผู้ดูแลแก้ไข
     match /master/{id} { allow read: if isReader(); allow write: if isAdmin() || (isStaff() && stamped()); }
     // คำขอเข้าใช้งาน: ผู้ที่ล็อกอินแต่ยังไม่มีสิทธิ์ บันทึกคำขอของตัวเองได้เท่านั้น ผู้ดูแลอ่าน/ลบ
     match /requests/{id} {

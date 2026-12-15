@@ -147,7 +147,7 @@
 
 <section class="v" id="v-settings">
  <div class="sec-h"><h2>ตั้งค่าทั่วไป · Master Data</h2><span class="muted" id="msInfo" style="font-size:13px"></span></div>
- <p class="hint" style="margin:0 0 16px">ข้อมูลหลักที่ใช้ในแบบฟอร์มทั้งระบบ · เจ้าหน้าที่พัสดุและผู้ดูแลระบบแก้ไขได้ · บันทึกทันทีเมื่อเพิ่ม แก้ หรือลบ · ถ้ามีรายชื่อหน่วยงาน/เจ้าหน้าที่ ใบยืมจะต้องเลือกจากรายชื่อนี้</p>
+ <p class="hint" style="margin:0 0 16px">ข้อมูลหลักที่ใช้ในแบบฟอร์มทั้งระบบ · เจ้าหน้าที่ส่วนคลังสินค้าและผู้ดูแลระบบแก้ไขได้ · บันทึกทันทีเมื่อเพิ่ม แก้ หรือลบ · ถ้ามีรายชื่อหน่วยงาน/เจ้าหน้าที่ ใบยืมจะต้องเลือกจากรายชื่อนี้</p>
  <div class="ms-grid">
   <div class="panel ms"><div class="ms-h"><h3>หน่วยงาน</h3><span class="ms-n" id="msNdepts"></span></div>
    <ul class="ms-list" id="msDepts"></ul>
@@ -187,13 +187,13 @@
    <div class="filters acc-add" style="margin:10px 0 0;align-items:center">
     <input id="accName" placeholder="ชื่อ-สกุล ผู้ใช้งาน" maxlength="100" autocomplete="off">
     <input id="accEmail" type="email" placeholder="อีเมล Google เช่น name@example.com" autocomplete="off">
-    <select id="accRole" aria-label="บทบาท" style="width:auto"><option value="manager">ผู้จัดการ</option><option value="user">ผู้ใช้ทั่วไป</option><option value="staff" selected>เจ้าหน้าที่พัสดุ</option><option value="admin">ผู้ดูแลระบบ</option></select>
+    <select id="accRole" aria-label="บทบาท" style="width:auto"><option value="manager">ผู้จัดการ</option><option value="user">ผู้ใช้ทั่วไป</option><option value="staff" selected>เจ้าหน้าที่ส่วนคลังสินค้า</option><option value="admin">ผู้ดูแลระบบ</option></select>
     <label id="accMailL" style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:14px"><input type="checkbox" id="accMail" checked style="width:18px;min-height:18px"> ส่งอีเมลแจ้ง</label><button class="btn r" id="accAdd" type="button">เพิ่มผู้ใช้</button>
    </div>
    <div class="roles-g" aria-label="สิทธิ์ของแต่ละบทบาท">
     <div class="rl-c r-mgr"><span class="rl-h"><i></i>ผู้จัดการ</span><p>ดูข้อมูล รายงาน พิมพ์ และส่งออกได้อย่างเดียว</p></div>
     <div class="rl-c r-usr"><span class="rl-h"><i></i>ผู้ใช้ทั่วไป</span><p>ออกใบยืม และรับคืนอุปกรณ์</p></div>
-    <div class="rl-c r-stf"><span class="rl-h"><i></i>เจ้าหน้าที่พัสดุ</span><p>เพิ่ม/แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย และจัดการตั้งค่าทั่วไป (Master Data)</p></div>
+    <div class="rl-c r-stf"><span class="rl-h"><i></i>เจ้าหน้าที่ส่วนคลังสินค้า</span><p>เพิ่ม/แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย และจัดการตั้งค่าทั่วไป (Master Data)</p></div>
     <div class="rl-c r-adm"><span class="rl-h"><i></i>ผู้ดูแลระบบ</span><p>ทำได้ทุกอย่าง รวมถึงจัดการผู้ใช้ นำเข้า สำรอง และกู้คืนข้อมูล</p></div>
    </div>
    <p class="rl-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>สิทธิ์ทั้งหมดตรวจสอบที่ฐานข้อมูล — แม้ผู้ใช้พยายามแก้ไขด้วยวิธีอื่นก็ทำไม่ได้</p>
@@ -257,6 +257,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=34"></script>
+<script src="assets/app.js?v=35"></script>
 </body>
 </html>

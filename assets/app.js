@@ -47,7 +47,7 @@ function myRole(){if(mode!=='fb')return'admin';const e=me();if(!e)return'';if(OW
  if(rolesDenied){if((ACC.admins||[]).some(x=>String(x).toLowerCase()===e))return'admin';return'staff'}return'user'}
 function isAdm(){return myRole()==='admin'}
 function isStaff(){const r=myRole();return r==='admin'||r==='staff'}
-const ROLE_TH={manager:'ผู้จัดการ',user:'ผู้ใช้ทั่วไป',staff:'เจ้าหน้าที่พัสดุ',admin:'ผู้ดูแลระบบ'};
+const ROLE_TH={manager:'ผู้จัดการ',user:'ผู้ใช้ทั่วไป',staff:'เจ้าหน้าที่ส่วนคลังสินค้า',admin:'ผู้ดูแลระบบ'};
 function isMgr(){return myRole()==='manager'}
 function applyRole(){document.body.classList.toggle('ro',isMgr());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
 function applyRoleNav(){if(typeof syncNav==='function')syncNav()}
@@ -127,7 +127,7 @@ function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailU
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
-async function saveMaster(msg){if(!isStaff()){toast('เฉพาะเจ้าหน้าที่พัสดุหรือผู้ดูแลระบบ');return false}
+async function saveMaster(msg){if(!isStaff()){toast('เฉพาะเจ้าหน้าที่ส่วนคลังสินค้าหรือผู้ดูแลระบบ');return false}
  const d={depts:MASTER.depts,staffs:MASTER.staffs,cats:MASTER.cats,energy:MASTER.energy};
  if(mode!=='fb'){S.master={...d,updatedBy:'demo',updatedAt:new Date().toISOString()};applyMaster(S.master);localSave();refresh();toast(msg);return true}
  try{const {FS,db}=fb;await FS.setDoc(FS.doc(db,'master','lists'),{...d,updatedBy:me(),updatedAt:new Date().toISOString()});audit(msg);toast(msg);return true}
@@ -199,7 +199,7 @@ async function loadQuota(){const box=$('#mqBox');if(!box)return;
 async function setRole(email,role,msg,name){try{const {FS,db}=fb;if(role){const d={role,by:me(),at:new Date().toISOString()};if(name!=null)d.name=String(name).trim().slice(0,100);await FS.setDoc(FS.doc(db,'roles',email),d,{merge:true})}else await FS.deleteDoc(FS.doc(db,'roles',email));audit(msg);toast(msg);return true}catch(e){toast(e.code==='permission-denied'?'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการผู้ใช้ได้':'บันทึกไม่สำเร็จ: '+e.message)}}
 async function migrate(){if(migrated||!rolesOk||!isAdm())return;const em=(ACC.emails||[]).map(x=>String(x).toLowerCase()).filter(e=>!ROLES[e]);if(!em.length)return;migrated=true;
  const ad=new Set((ACC.admins||[]).map(x=>String(x).toLowerCase()));const {FS,db}=fb,b=FS.writeBatch(db);em.forEach(e=>b.set(FS.doc(db,'roles',e),{role:ad.has(e)?'admin':'staff',by:me(),at:new Date().toISOString()}));
- try{await b.commit();toast('ย้ายรายชื่อผู้ใช้เดิม '+em.length+' คน เข้าระบบสิทธิ์ใหม่แล้ว (ตั้งเป็นเจ้าหน้าที่พัสดุไว้ก่อน)')}catch(e){migrated=false}}
+ try{await b.commit();toast('ย้ายรายชื่อผู้ใช้เดิม '+em.length+' คน เข้าระบบสิทธิ์ใหม่แล้ว (ตั้งเป็นเจ้าหน้าที่ส่วนคลังสินค้าไว้ก่อน)')}catch(e){migrated=false}}
 function audit(msg,refs){if(mode!=='fb'||!user)return;const {FS,db}=fb;FS.addDoc(FS.collection(db,'audit'),{at:new Date().toISOString(),by:me(),msg:String(msg||''),refs:(refs||[]).slice(0,30)}).catch(()=>{})}
 /* ---------- backup / restore ---------- */
 async function backup(){const b=$('#bkBtn');b.disabled=true;b.textContent='กำลังรวบรวมข้อมูล…';
@@ -395,7 +395,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-da]');if(!
  if(a==='fixed'){d.status='กลับมาใช้งาน';d.done=today();if(it)it.cond='พร้อมใช้';m='อุปกรณ์กลับมาพร้อมใช้งาน'}
  if(a==='found'){d.status='กลับมาใช้งาน';d.done=today();if(it)it.status='พร้อมให้ยืม';m='บันทึกพบคืนแล้ว'}
  if(a==='wo'){d.status='ตัดจำหน่ายแล้ว';d.done=today();if(it)it.status='จำหน่ายแล้ว';m='ตัดจำหน่ายแล้ว'}
- if(!isStaff()){toast('เฉพาะเจ้าหน้าที่พัสดุ');return}
+ if(!isStaff()){toast('เฉพาะเจ้าหน้าที่ส่วนคลังสินค้า');return}
  d.log=(d.log||[]).concat([{a:m,by:me(),at:new Date().toISOString()}]);save(m);
 });
 function renderRecords(){
