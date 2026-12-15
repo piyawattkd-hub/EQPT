@@ -490,7 +490,7 @@ function formHTML(curDoc){
 @page{@top-left{content:"บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด — ใบยืมอุปกรณ์ (ต่อ)";font:11pt Sarabun,sans-serif;color:#444}@top-right{content:"เลขที่ ${no}";font:bold 11pt Sarabun,sans-serif}}`;
  const h=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ใบยืมอุปกรณ์ ${esc(curDoc.no)}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>${css}</style></head><body onload="setTimeout(()=>print(),400)"><div class="paper">${paperHTML(curDoc)}</div></body></html>`;
  return h}
-$('#dDl').addEventListener('click',()=>{if(!curDoc)return;saveFile('ใบยืม_'+curDoc.no.replace('/','-')+'.html',formHTML(curDoc),'text/html;charset=utf-8');toast('ดาวน์โหลดแล้ว เปิดไฟล์เพื่อสั่งพิมพ์')});
+;
 $('#dPrint').addEventListener('click',()=>{if(!curDoc)return;const w=window.open('','_blank');if(!w){toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — ใช้ปุ่มดาวน์โหลดแทน');return}w.document.open();w.document.write(formHTML(curDoc));w.document.close()});
 
 $('#csv').addEventListener('click',async()=>{
