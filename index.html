@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=12">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -37,6 +37,13 @@
    <div class="sec-h"><h2>สถานะอุปกรณ์</h2><span class="muted" style="font-size:13px">น้ำเงิน = พร้อมให้ยืม · แดง = ถูกยืม · เทา = ชำรุด/งดให้ยืม</span></div>
    <h3 style="font-size:16px;margin:4px 0">ตามหมวดทรัพย์สิน</h3><div id="stockBars"></div>
    <h3 style="font-size:16px;margin:16px 0 4px">ตามประเภทพลังงาน</h3><div id="energyBars"></div>
+  </div>
+ </div>
+ <div class="panel dn-panel">
+  <div class="sec-h"><h2>สัดส่วนตามประเภททรัพย์สิน</h2><span class="muted" style="font-size:13px">นับเป็นรายการ · ชี้ที่ชิ้นส่วนเพื่อดูรายละเอียด · คลิกเพื่อดูรายการ</span></div>
+  <div class="dn-grid">
+   <div class="dn-card"><h3>ตามหมวดทรัพย์สิน</h3><div class="dn" id="dnCat"></div></div>
+   <div class="dn-card"><h3>ตามประเภทพลังงาน</h3><div class="dn" id="dnEn"></div></div>
   </div>
  </div>
 </section>
@@ -255,6 +262,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=20"></script>
+<script src="assets/app.js?v=21"></script>
 </body>
 </html>

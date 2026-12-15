@@ -118,6 +118,21 @@ function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailU
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
+const DN_COL=['#1f6feb','#f2b705','#0f9d58','#e8590c','#8b5cf6','#0ea5a4','#db2777','#64748b'],DN_SIG={};
+function renderDonut(sel,key){const el=$(sel);if(!el)return;const g={};S.items.forEach(i=>{const k=i[key]||'ไม่ระบุ';g[k]=g[k]||{n:0,q:0};g[k].n++;g[k].q+=(i.qty||0)});
+ const arr=Object.entries(g).sort((a,b)=>b[1].n-a[1].n),tot=arr.reduce((s,[,v])=>s+v.n,0),totQ=arr.reduce((s,[,v])=>s+v.q,0);
+ const sig=JSON.stringify(arr);if(DN_SIG[sel]===sig)return;const first=!DN_SIG[sel];DN_SIG[sel]=sig;
+ if(!tot){el.innerHTML='<p class="muted">ยังไม่มีอุปกรณ์</p>';return}
+ const R=70,C=2*Math.PI*R,gap=arr.length>1?2.2:0;let off=0;
+ const lab=k=>key==='cat'?catL(k):k,short=k=>key==='cat'?(CAT_TH[k]||k):k,pct=n=>(n/tot*100).toFixed(n/tot<.1?1:0);
+ const segs=arr.map(([k,v],i)=>{const len=v.n/tot*C,d=Math.max(len-gap,.5),s=`<circle class="sg" data-i="${i}" r="${R}" cx="100" cy="100" stroke="${DN_COL[i%DN_COL.length]}" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-off}" style="--d:${d}px;--c:${C}px;animation-delay:${i*90}ms"><title>${esc(lab(k))}: ${v.n} รายการ (${pct(v.n)}%)</title></circle>`;off+=len;return s}).join('');
+ el.innerHTML=`<div class="dn-wrap"><svg viewBox="0 0 200 200" class="dn-svg${first?' anim':''}" role="img" aria-label="แผนภูมิวงกลม${key==='cat'?'ตามหมวดทรัพย์สิน':'ตามประเภทพลังงาน'}"><circle r="${R}" cx="100" cy="100" class="dn-bg"/><g transform="rotate(-90 100 100)">${segs}</g></svg><div class="dn-c"><b>${tot}</b><span>รายการ</span><small>${totQ} ชิ้น</small></div></div>
+ <ul class="dn-lg">${arr.map(([k,v],i)=>`<li data-i="${i}" data-k="${esc(k)}" tabindex="0"><i style="background:${DN_COL[i%DN_COL.length]}"></i><span class="t">${esc(key==='energy'?k:short(k))}${key==='cat'&&CAT_TH[k]?`<small class="mono">${esc(k)}</small>`:''}</span><span class="v"><b>${pct(v.n)}%</b><small>${v.n} รายการ · ${v.q} ชิ้น</small></span></li>`).join('')}</ul>`;
+ const c=el.querySelector('.dn-c'),def=c.innerHTML;
+ const hi=i=>{el.classList.toggle('hl',i!=null);el.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x.dataset.i==i));if(i==null){c.innerHTML=def;return}const [k,v]=arr[i];c.innerHTML=`<b style="color:${DN_COL[i%DN_COL.length]}">${pct(v.n)}%</b><span>${esc(short(k))}</span><small>${v.n} รายการ · ${v.q} ชิ้น</small>`};
+ el.querySelectorAll('[data-i]').forEach(x=>{x.addEventListener('mouseenter',()=>hi(x.dataset.i));x.addEventListener('focus',()=>hi(x.dataset.i));x.addEventListener('mouseleave',()=>hi(null));x.addEventListener('blur',()=>hi(null));
+  x.addEventListener('click',()=>{const k=arr[x.dataset.i][0];$('#iq').value='';$('#isf').value='';$('#icf').value='';$('#ief').value='';location.hash='items';iLim=60;renderItems();const f=$(key==='cat'?'#icf':'#ief');if([...f.options].some(o=>o.value===k)){f.value=k;renderItems()}})});
+}
 let REQS={};
 function writeReq(){try{const {FS,db}=fb;if(!user)return;const em=me();FS.setDoc(FS.doc(db,'requests',em),{email:em,name:String(user.displayName||'').slice(0,100),at:new Date().toISOString(),count:FS.increment(1)},{merge:true}).catch(e=>console.warn('request',e))}catch(e){console.warn(e)}}
 function renderReqs(){const c=$('#rqCnt'),box=$('#rqList'),num=$('#rqNum');
@@ -251,6 +266,7 @@ function render(){
  $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${esc(l.id)}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:(()=>{const n=-lateDays(l);return n<=2?`<div style="color:var(--warn);font-size:13px;font-weight:600">${n===0?'ครบกำหนดวันนี้':'ครบกำหนดใน '+n+' วัน'}</div>`:''})()}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
  const grp=key=>{const g={};S.items.forEach(i=>{const k=i[key]||'-';g[k]=g[k]||{t:0,o:0,a:0};g[k].t+=i.qty;g[k].o+=out(i.id);g[k].a+=avail(i.id)});return Object.entries(g).sort((x,y)=>y[1].t-x[1].t).map(([k,v])=>`<div class="bar"><span>${key==='energy'?ico(k):''}${esc(key==='cat'?catL(k):k)}</span><i><s style="width:${(v.a+v.o)/v.t*100}%"></s><u style="width:${v.o/v.t*100}%"></u></i><span style="text-align:right">${v.a} / ${v.t}</span></div>`).join('')||'<p class="muted">ยังไม่มีอุปกรณ์</p>'};
  $('#stockBars').innerHTML=grp('cat');$('#energyBars').innerHTML=grp('energy');
+ renderDonut('#dnCat','cat');renderDonut('#dnEn','energy');
  // borrow
  const y=be($('#b_date').value||today());$('#nextNo').textContent=String((S.seq[y]||0)+1).padStart(3,'0')+'/'+y;
  const cats=[...new Set(S.items.map(i=>i.cat))].sort();
