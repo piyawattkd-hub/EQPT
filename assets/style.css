@@ -289,3 +289,10 @@ body.ro #nav a[href="#borrow"],body.ro #nav a[href="#return"],body.ro a.muted[hr
 .bk-last[hidden]{display:none}
 .bk-last.ok{--c:var(--ok)}.bk-last.warn{--c:var(--warn)}.bk-last.red{--c:var(--red)}
 @media print{.bk-warn{display:none!important}}
+.tag{display:inline-flex;align-items:center;gap:9px;width:max-content;max-width:100%;margin-bottom:7px;padding:3px 12px 3px 3px;border:1px solid rgba(242,183,5,.38);border-radius:999px;background:linear-gradient(90deg,rgba(242,183,5,.16),rgba(242,183,5,.03) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 14px -6px rgba(242,183,5,.35);font:600 10.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#f6d77a}
+.tag b{display:inline-block;padding:5px 9px 4px;border-radius:999px;background:linear-gradient(180deg,#ffd24a,#e3a800);color:#0b1220;font-weight:700;letter-spacing:.12em;box-shadow:0 1px 0 rgba(255,255,255,.35) inset}
+.tag span{position:relative;padding-left:11px;white-space:nowrap}
+.tag span::before{content:"";position:absolute;left:0;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#f2b705;box-shadow:0 0 6px #f2b705}
+.gbox .tag{margin:6px auto 4px}
+@media(max-width:480px){.tag{font-size:9.5px;letter-spacing:.14em;gap:7px;padding-right:10px}.tag b{padding:4px 7px 3px}}
+@media print{.tag{box-shadow:none}}
