@@ -264,8 +264,8 @@ function render(){
  $('#sampleNote').style.display=S.sample?'':'none';
  const ord=[...open].sort((a,b)=>a.due.localeCompare(b.due));
  $('#openList').innerHTML=ord.length?ord.map(l=>`<tr><td><a href="#" data-view="${esc(l.id)}">${esc(l.no)}</a></td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${esc(l.dept)}</div></td><td>${lineTxt(l)}</td><td>${thD(l.due)}${status(l)==='late'?`<div style="color:var(--red);font-size:13px">เลย ${lateDays(l)} วัน</div>`:(()=>{const n=-lateDays(l);return n<=2?`<div style="color:var(--warn);font-size:13px;font-weight:600">${n===0?'ครบกำหนดวันนี้':'ครบกำหนดใน '+n+' วัน'}</div>`:''})()}</td><td>${pill(l)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีอุปกรณ์ค้างคืน</td></tr>';
- const grp=key=>{const g={};S.items.forEach(i=>{const k=i[key]||'-';g[k]=g[k]||{t:0,o:0,a:0};g[k].t+=i.qty;g[k].o+=out(i.id);g[k].a+=avail(i.id)});return Object.entries(g).sort((x,y)=>y[1].t-x[1].t).map(([k,v])=>`<div class="bar"><span>${key==='energy'?ico(k):''}${esc(key==='cat'?catL(k):k)}</span><i><s style="width:${(v.a+v.o)/v.t*100}%"></s><u style="width:${v.o/v.t*100}%"></u></i><span style="text-align:right">${v.a} / ${v.t}</span></div>`).join('')||'<p class="muted">ยังไม่มีอุปกรณ์</p>'};
- $('#stockBars').innerHTML=grp('cat');$('#energyBars').innerHTML=grp('energy');
+
+
  renderDonut('#dnCat','cat');renderDonut('#dnEn','energy');
  // borrow
  const y=be($('#b_date').value||today());$('#nextNo').textContent=String((S.seq[y]||0)+1).padStart(3,'0')+'/'+y;
