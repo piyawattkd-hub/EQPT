@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=36">
+<link rel="stylesheet" href="assets/style.css?v=37">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -178,6 +178,12 @@
   <p class="hint" style="margin:0 0 8px">ใช้ไฟล์รูปแบบเดียวกับ Import_Equipment (แถวแรกเป็นหัวคอลัมน์: รหัส · หมวดทรัพย์สิน · เลขที่ทรัพย์สิน · ชื่อทรัพย์สิน/รุ่น · ประเภทพลังงาน · จำนวน · สถานะ · สภาพ · วันที่ได้มา) อุปกรณ์ที่เลขที่ทรัพย์สินซ้ำจะถูกอัปเดตข้อมูล แต่สถานะและสภาพในระบบไม่เปลี่ยน</p>
   <input type="file" id="xlsx" accept=".xlsx,.xls,.csv"> <span class="muted" id="xMsg"></span>
   <div id="accBox" hidden>
+   <div id="psSec" class="ps">
+    <h3 style="font-size:17px;margin:20px 0 6px">สถานะผู้ใช้งาน <span class="ps-live"><i></i>Realtime</span></h3>
+    <div class="ps-sum" id="psSum"></div>
+    <div class="ps-list" id="psList"><p class="muted" style="margin:0">กำลังโหลด…</p></div>
+    <details class="ps-log"><summary>ประวัติการเข้าสู่ระบบ <span class="muted" id="lgNum"></span></summary><div id="lgList"></div></details>
+   </div>
    <div id="rqSec" class="rq">
     <h3 style="font-size:17px;margin:20px 0 6px">คำขอเข้าใช้งาน <span class="muted" id="rqNum" style="font-size:14px;font-weight:400"></span></h3>
     <p class="hint" style="margin:0 0 6px">บัญชีที่ล็อกอินเข้ามาแต่ยังไม่มีสิทธิ์ ระบบบันทึกไว้ที่นี่อัตโนมัติ (และแจ้งทางอีเมล) · เลือกบทบาทแล้วกด "อนุมัติ" หรือ "ปฏิเสธ"</p>
@@ -257,6 +263,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=40"></script>
+<script src="assets/app.js?v=41"></script>
 </body>
 </html>

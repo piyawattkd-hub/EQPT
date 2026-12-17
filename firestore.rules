@@ -52,6 +52,22 @@ service cloud.firestore {
     }
     // Master Data (หน่วยงาน เจ้าหน้าที่ หมวด ประเภทพลังงาน): ทุกคนอ่านได้ · เจ้าหน้าที่ส่วนคลังสินค้า/ผู้ดูแลแก้ไข
     match /master/{id} { allow read: if isReader(); allow write: if isAdmin() || (isStaff() && stamped()); }
+    // สถานะออนไลน์ (heartbeat ทุก 1 นาที) และประวัติการเข้าสู่ระบบ — ผู้ดูแลระบบอ่านได้เท่านั้น ผู้ใช้เขียนได้เฉพาะของตัวเอง
+    match /presence/{id} {
+      allow read: if isAdmin();
+      allow write: if isReader() && id == email()
+        && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'since', 'state', 'page', 'device'])
+        && request.resource.data.email == email()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.page is string && request.resource.data.page.size() <= 40
+        && request.resource.data.device is string && request.resource.data.device.size() <= 80
+        && request.resource.data.state in ['active', 'idle', 'offline'];
+    }
+    match /logins/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isReader() && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'device'])
+        && request.resource.data.email == email() && request.resource.data.device is string && request.resource.data.device.size() <= 80;
+    }
     // คำขอเข้าใช้งาน: ผู้ที่ล็อกอินแต่ยังไม่มีสิทธิ์ บันทึกคำขอของตัวเองได้เท่านั้น ผู้ดูแลอ่าน/ลบ
     match /requests/{id} {
       allow read, delete: if isAdmin();

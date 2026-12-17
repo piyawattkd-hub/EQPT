@@ -88,7 +88,7 @@ async function loadOld(){const {FS,db}=fb;const b=$('#loadOld');b.disabled=true;
  try{const snap=await FS.getDocs(FS.query(FS.collection(db,'loans'),FS.where('date','<',addDays(today(),-RECENT_DAYS))));LSET.old={};snap.forEach(d=>{LSET.old[d.id]=d.data()});oldLoaded=true;applyLoans();renderReport();toast('โหลดใบยืมเก่าแล้ว '+snap.size+' ใบ')}
  catch(e){toast('โหลดไม่สำเร็จ: '+(e.code||e.message))}b.disabled=false;b.textContent='โหลดใบยืมเก่ากว่า '+RECENT_DAYS+' วัน'}
 function listen(){
- const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+2)gate(false)};LSET={open:{},recent:{},old:{}};
+ const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+2){gate(false);psStart()}};LSET={open:{},recent:{},old:{}};
  const sorter={items:(a,b)=>(+a.no||0)-(+b.no||0),loans:(a,b)=>(a.date+a.no).localeCompare(b.date+b.no),dmg:(a,b)=>(a.date||'').localeCompare(b.date||'')};
  const since=addDays(today(),-RECENT_DAYS);
  [['open',FS.query(FS.collection(db,'loans'),FS.where('ret','==',null))],['recent',FS.query(FS.collection(db,'loans'),FS.where('date','>=',since))]].forEach(([k,q])=>{let first=true;unsubs.push(FS.onSnapshot(q,snap=>{LSET[k]={};snap.forEach(d=>{LSET[k][d.id]=d.data()});applyLoans();if(first){first=false;seen()}},denied))});
@@ -96,6 +96,8 @@ function listen(){
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};NAMES={};s.forEach(d=>{const v=d.data();ROLES[d.id]=v.role||'manager';NAMES[d.id]=String(v.name||'')});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
+ unsubs.push(FS.onSnapshot(FS.collection(db,'presence'),s=>{PRES={};s.forEach(d=>{PRES[d.id]=d.data()});renderPres()},()=>{}));
+ unsubs.push(FS.onSnapshot(FS.query(FS.collection(db,'logins'),FS.orderBy('at','desc'),FS.limit(50)),s=>{LOGINS=s.docs.map(d=>d.data());renderLogins()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'master','lists'),d=>{applyMaster(d.exists()?d.data():null);refresh()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'meta','backup'),d=>{LASTBK=d.exists()?d.data():null;bkLoaded=true;renderBk()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'requests'),s=>{REQS={};s.forEach(d=>{REQS[d.id]=d.data()});renderReqs()},()=>{REQS={};renderReqs()}));
@@ -117,7 +119,7 @@ async function save(msg){
  busy(false);syncLabel();
 }
 /* ---------- users (config/access) ---------- */
-function renderAccess(){applyRole();applyRoleNav();refreshAccUI();migrate();renderReqs();renderBk();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
+function renderAccess(){applyRole();applyRoleNav();refreshAccUI();migrate();renderReqs();renderBk();renderPres();if(location.hash==='#design'&&!mqLoaded&&isAdm()&&CFG.mailUrl)loadQuota();
  const box=$('#accList');if(!box)return;
  if(!rolesOk){box.innerHTML='<p class="muted" style="margin:0">ระบบสิทธิ์แบบใหม่ยังไม่เปิดใช้ — กรุณา Publish กฎ Firestore ฉบับล่าสุด (ดู README) จากนั้นรายชื่อเดิมจะถูกย้ายมาให้อัตโนมัติ</p>';return}
  const list=Object.entries(ROLES).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -127,6 +129,38 @@ function refreshAccUI(){const ml=$('#accMailL');if(ml)ml.style.display=CFG.mailU
 async function mail(action,extra){const url=CFG.mailUrl;if(mode!=='fb'||!url||!user)return {ok:false,skipped:true};
  try{const idToken=await user.getIdToken();const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,idToken},extra||{}))});return await r.json()}catch(e){return {ok:false,error:e.message}}}
 let reqSent=false;
+/* ---------- presence (heartbeat 60s) ---------- */
+let PRES={},LOGINS=[],psOn=false,psLastInput=Date.now(),psLastWrite=0,psState='',psPage='',psTimer=0;const PS_SINCE=new Date().toISOString();
+const VIEW_TH={overview:'ภาพรวม',borrow:'ออกใบยืม',return:'รับคืน',records:'ทะเบียนใบยืม',report:'รายงาน',items:'ทะเบียนอุปกรณ์',damaged:'ชำรุด/รอจำหน่าย',settings:'ตั้งค่าทั่วไป',design:'System Admin'};
+function devStr(){const u=navigator.userAgent;const tab=/iPad|Tablet/i.test(u)||(/Android/i.test(u)&&!/Mobile/i.test(u))||(navigator.maxTouchPoints>1&&/Macintosh/.test(u));const mob=!tab&&/Mobi|iPhone|Android/i.test(u);
+ const os=/Windows/.test(u)?'Windows':/iPhone|iPad|iOS/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iOS':/Mac OS X/.test(u)?'macOS':/Android/.test(u)?'Android':/Linux/.test(u)?'Linux':'อื่นๆ';
+ const br=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'เบราว์เซอร์';
+ return `${tab?'แท็บเล็ต':mob?'มือถือ':'คอมพิวเตอร์'} · ${os} · ${br}`}
+async function psWrite(state,force){if(mode!=='fb'||!user||!psOn)return;const page=(location.hash||'#overview').slice(1);const now=Date.now();
+ if(!force&&state===psState&&page===psPage&&now-psLastWrite<55000)return;psState=state;psPage=page;psLastWrite=now;
+ try{const {FS,db}=fb;await FS.setDoc(FS.doc(db,'presence',me()),{email:me(),name:String(myName()).slice(0,100),at:new Date().toISOString(),since:PS_SINCE,state,page:String(VIEW_TH[page]||page).slice(0,40),device:devStr().slice(0,80)})}catch(e){console.warn('presence',e.code||e)}}
+function psTick(){const st=document.visibilityState==='visible'&&Date.now()-psLastInput<120000?'active':'idle';psWrite(st,false)}
+function psStart(){if(psOn||mode!=='fb'||!user)return;psOn=true;
+ try{const {FS,db}=fb;FS.addDoc(FS.collection(db,'logins'),{email:me(),name:String(myName()).slice(0,100),at:new Date().toISOString(),device:devStr().slice(0,80)}).catch(()=>{})}catch(e){}
+ psWrite('active',true);psTimer=setInterval(psTick,60000);
+ ['mousemove','keydown','pointerdown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{const was=Date.now()-psLastInput>=120000;psLastInput=Date.now();if(was||psState==='idle')psWrite('active',true)},{passive:true}));
+ document.addEventListener('visibilitychange',()=>psWrite(document.visibilityState==='visible'?'active':'idle',true));
+ addEventListener('hashchange',()=>psWrite(psState==='idle'?'idle':'active',true));
+ addEventListener('pagehide',()=>psWrite('offline',true))}
+function psStatus(p){const age=Date.now()-new Date(p.at);if(p.state==='offline')return 'off';if(p.state==='active'&&age<150000)return 'on';if(p.state==='idle'&&age<30*60000)return 'idle';if(p.state==='active'&&age<30*60000&&age>=150000)return 'off';return 'off'}
+function ago(iso){const s=Math.max(0,(Date.now()-new Date(iso))/1000);if(s<60)return 'เมื่อสักครู่';if(s<3600)return Math.floor(s/60)+' นาทีที่แล้ว';if(s<86400)return Math.floor(s/3600)+' ชั่วโมงที่แล้ว';const d=new Date(iso),y=new Date(Date.now()-86400000);if(d.toDateString()===y.toDateString())return 'เมื่อวาน '+thDT(iso).split(' ').slice(1).join(' ');return thDT(iso)}
+const PS_TH={on:'ออนไลน์',idle:'ไม่ได้ใช้งานชั่วคราว',off:'ออฟไลน์'};
+function renderPres(){const box=$('#psList');if(!box||!isAdm())return;
+ const ems=[...new Set([...Object.keys(ROLES),...Object.keys(PRES),...(CFG.owners||[]).map(e=>e.toLowerCase())])];
+ const rows=ems.map(e=>{const p=PRES[e],st=p?psStatus(p):'none';return {e,p,st,name:NAMES[e]||(p&&p.name)||'',role:ROLES[e]||((CFG.owners||[]).includes(e)?'admin':'')}});
+ const ord={on:0,idle:1,off:2,none:3};rows.sort((a,b)=>ord[a.st]-ord[b.st]||String(b.p&&b.p.at||'').localeCompare(String(a.p&&a.p.at||'')));
+ const n=k=>rows.filter(r=>r.st===k).length;
+ $('#psSum').innerHTML=`<span class="pc on"><i></i>ออนไลน์ <b>${n('on')}</b></span><span class="pc idle"><i></i>ไม่ได้ใช้งานชั่วคราว <b>${n('idle')}</b></span><span class="pc off"><i></i>ออฟไลน์ <b>${n('off')+n('none')}</b></span><span class="muted" style="font-size:12.5px">อัปเดตอัตโนมัติ · ตรวจสัญญาณทุก 1 นาที</span>`;
+ box.innerHTML=`<table class="ps-t stack"><thead><tr><th>สถานะ</th><th>ผู้ใช้</th><th>บทบาท</th><th>หน้าที่ใช้อยู่</th><th>อุปกรณ์</th><th>เห็นล่าสุด</th></tr></thead><tbody>`+rows.map(r=>`<tr class="ps-${r.st}"><td data-l="สถานะ"><span class="pd ${r.st}"><i></i>${r.st==='none'?'ยังไม่เคยเข้า':PS_TH[r.st]}</span></td><td data-l="ผู้ใช้"><b>${esc(r.name||'—')}</b><br><span class="mono muted" style="font-size:12.5px">${esc(r.e)}</span></td><td data-l="บทบาท">${esc(ROLE_TH[r.role]||'—')}</td><td data-l="หน้าที่ใช้อยู่">${r.p&&r.st!=='off'?esc(r.p.page||'—'):'<span class="muted">—</span>'}</td><td data-l="อุปกรณ์">${r.p?esc(r.p.device||'—'):'—'}</td><td data-l="เห็นล่าสุด">${r.p?(r.st==='on'?'ตอนนี้':ago(r.p.at)):'—'}${r.p&&r.st!=='off'&&r.p.since?`<br><small class="muted">เข้าระบบ ${thDT(r.p.since).split(' ').slice(1).join(' ')}</small>`:''}</td></tr>`).join('')+'</tbody></table>';
+ document.querySelectorAll('#accList .acc').forEach(a=>{const e=(a.querySelector('.acc-e')||{}).textContent;if(!e)return;let d=a.querySelector('.pd-dot');if(!d){d=document.createElement('span');d.className='pd-dot';a.prepend(d)}const p=PRES[e],st=p?psStatus(p):'none';d.className='pd-dot '+st;d.title=st==='none'?'ยังไม่เคยเข้าระบบ':PS_TH[st]+(p?' · '+(st==='on'?'ตอนนี้':ago(p.at)):'')})}
+function renderLogins(){const b=$('#lgList');if(!b)return;$('#lgNum').textContent=LOGINS.length?`(${LOGINS.length} ครั้งล่าสุด)`:'';
+ b.innerHTML=LOGINS.length?'<table class="ps-t lg stack"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>อุปกรณ์</th></tr></thead><tbody>'+LOGINS.map(l=>`<tr><td data-l="เวลา" class="mono">${thDT(l.at)}</td><td data-l="ผู้ใช้"><b>${esc(NAMES[l.email]||l.name||'')}</b> <span class="mono muted" style="font-size:12.5px">${esc(l.email)}</span></td><td data-l="อุปกรณ์">${esc(l.device||'')}</td></tr>`).join('')+'</tbody></table>':'<p class="muted" style="margin:8px 0 0">ยังไม่มีประวัติ</p>'}
+setInterval(()=>{if(location.hash==='#design')renderPres()},15000);
 async function saveMaster(msg){if(!isStaff()){toast('เฉพาะเจ้าหน้าที่ส่วนคลังสินค้าหรือผู้ดูแลระบบ');return false}
  const d={depts:MASTER.depts,staffs:MASTER.staffs,cats:MASTER.cats,energy:MASTER.energy};
  if(mode!=='fb'){S.master={...d,updatedBy:'demo',updatedAt:new Date().toISOString()};applyMaster(S.master);localSave();refresh();toast(msg);return true}
