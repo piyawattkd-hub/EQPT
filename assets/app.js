@@ -377,11 +377,11 @@ const lastDay=(y,m)=>new Date(y,m,0).getDate();
 function rpPeriod(){const t=$('#rpType').value,Y=+$('#rpYear').value-543,s=+$('#rpSub').value;
  if(t==='m')return {s:`${Y}-${pad(s)}-01`,e:`${Y}-${pad(s)}-${pad(lastDay(Y,s))}`,label:`ประจำเดือน${MTH[s-1]} ${Y+543}`,months:[[Y,s]]};
  if(t==='q'){const m0=s*3-2;return {s:`${Y}-${pad(m0)}-01`,e:`${Y}-${pad(m0+2)}-${pad(lastDay(Y,m0+2))}`,label:`ประจำไตรมาส ${s}/${Y+543}`,months:[0,1,2].map(i=>[Y,m0+i])}}
- if(t==='y')return {s:`${Y}-01-01`,e:`${Y}-12-31`,label:`ประจำปี ${Y+543}`,months:Array.from({length:12},(_,i)=>[Y,i+1])};
- return {s:`${Y-1}-10-01`,e:`${Y}-09-30`,label:`ประจำปีงบประมาณ ${Y+543}`,months:Array.from({length:12},(_,i)=>i<3?[Y-1,i+10]:[Y,i-2])}}
+ // ปีงบประมาณ = ปีปฏิทิน (ม.ค.–ธ.ค.)
+ return {s:`${Y}-01-01`,e:`${Y}-12-31`,label:`ประจำปีงบประมาณ ${Y+543} (ม.ค.–ธ.ค.)`,months:Array.from({length:12},(_,i)=>[Y,i+1])}}
 function rpFill(){const ty=$('#rpType'),yr=$('#rpYear'),sb=$('#rpSub');const now=new Date(),cy=now.getFullYear()+543;
- if(!yr.options.length){const ys=new Set([cy,cy+1]);S.loans.forEach(l=>ys.add(be(l.date)));yr.innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option value="${y}"${y===cy?' selected':''}>${y}</option>`).join('')}
- const t=ty.value,v=sb.value,key=t+'|'+sb.dataset.k;if(sb.dataset.t!==t){sb.dataset.t=t;sb.hidden=t==='y'||t==='f';
+ if(!yr.options.length){const ys=new Set([cy]);S.loans.forEach(l=>ys.add(be(l.date)));yr.innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option value="${y}"${y===cy?' selected':''}>${y}</option>`).join('')}
+ const t=ty.value,v=sb.value,key=t+'|'+sb.dataset.k;if(sb.dataset.t!==t){sb.dataset.t=t;sb.hidden=t==='y';
   sb.innerHTML=t==='m'?MTH.map((m,i)=>`<option value="${i+1}">${m}</option>`).join(''):t==='q'?[1,2,3,4].map(q=>`<option value="${q}">ไตรมาส ${q} (${MS[q*3-3]}–${MS[q*3-1]})</option>`).join(''):'<option value="1">-</option>';
   sb.value=String(t==='m'?now.getMonth()+1:t==='q'?Math.floor(now.getMonth()/3)+1:1)}}
 let rpRows=[];
