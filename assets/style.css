@@ -498,3 +498,6 @@ header .wrap::before{display:none}
 
 /* master data: หน่วยงาน | พลังงาน แล้วหมวดทรัพย์สินเต็มแถว */
 .ms-grid>.ms:nth-child(2){grid-column:1/-1;order:3}
+@media(min-width:1100px){.ms-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:901px) and (max-width:1099px){.ms-grid>.ms-un{grid-column:1/-1}}
+td.nw{white-space:nowrap}

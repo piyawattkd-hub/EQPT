@@ -29,15 +29,19 @@ const itemState=i=>out(i.id)?'ถูกยืม':i.status!=='พร้อมใ
 const EI={'ไฟฟ้า':'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','แบตเตอรี่':'<rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21 10.5v3M7 10v4M10.5 10v4"/>','น้ำมันเชื้อเพลิง':'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','ก๊าซ / แก๊สเชื้อเพลิง':'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 10 6 12.5 6 15a6 6 0 0 0 6 6z"/>','ไม่ต้องใช้พลังงาน':'<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3.5 16.5a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>'};
 const ico=n=>EI[n]?`<svg class="ei" viewBox="0 0 24 24" aria-hidden="true">${EI[n]}</svg>`:'';
 const CAT_TH={Z210:'เครื่องมือและอุปกรณ์ช่าง',Z900:'ทรัพย์สินมูลค่าต่ำ/เครื่องมือย่อย',Z160:'เครื่องใช้สำนักงานและอุปกรณ์ทั่วไป'};
-const CAT_DEF={...CAT_TH},EN_DEF=['ไม่ต้องใช้พลังงาน','ไฟฟ้า','แบตเตอรี่','น้ำมันเชื้อเพลิง','ก๊าซ / แก๊สเชื้อเพลิง'];
-let MASTER={depts:[],staffs:[],cats:{...CAT_DEF},energy:[...EN_DEF]},MS_META=null;
-function applyMaster(m){m=m||{};MASTER={depts:Array.isArray(m.depts)?m.depts:[],staffs:Array.isArray(m.staffs)?m.staffs:[],cats:m.cats&&typeof m.cats==='object'?m.cats:{...CAT_DEF},energy:Array.isArray(m.energy)&&m.energy.length?m.energy:[...EN_DEF]};MS_META=m.updatedBy?{by:m.updatedBy,at:m.updatedAt}:null;Object.keys(CAT_TH).forEach(k=>delete CAT_TH[k]);Object.assign(CAT_TH,MASTER.cats)}
+const CAT_DEF={...CAT_TH},EN_DEF=['ไม่ต้องใช้พลังงาน','ไฟฟ้า','แบตเตอรี่','น้ำมันเชื้อเพลิง','ก๊าซ / แก๊สเชื้อเพลิง'],UN_DEF=['เครื่อง','ตัว','ชุด','ถัง','คัน','หลัง'];
+/* หน่วยนับ: เดาจากชื่ออุปกรณ์ (ใช้เติมค่าเริ่มต้น แก้ได้ภายหลัง) */
+const UN_RULES=[['ชุด',/^ชุด|ชุดเครื่องมือ|ชุดเชื่อม|ชุด ?\d+ ?ดอก|Socket set|ชุดสาย|ชุดบาน|\/ชุด|เหล็กส่ง|\+อุปกรณ์|พร้อมอุปกรณ์|โครงสร้างบูธ|นั่งร้าน/i],['คัน',/รถเข็น|รถยก/],['หลัง',/เต็นท์/],['ถัง',/ถังดับเพลิง|ถังแก๊ส|ท่อบรรจุก๊าซ/],['เครื่อง',/^เครื่อง/],['ตัว',/บันได|โต๊ะ|มอเตอร์|ปั๊มลม|ปั้มลม|พัดลม|ค้อน|HAMMER|คีม|กรรไกร|ฉาก|ระดับน้ำ|ประแจ|ปากกาจับ|ชแลง|หน้ากาก|เกจ์|มือจับ|ไม้บรรทัด|กบไส|โฮนซอร์|เวอร์เนียร์|Vernier|ปากกาตัด|กาพ่น|ปืน|ท่อลม|รอก|สายวัด|สายไฟ|สปอร์ตไลท์|โคมไฟ|เตาแก๊ส/i]];
+const guessUnit=n=>{n=String(n||'');const r=UN_RULES.find(([,re])=>re.test(n));return r?r[0]:'เครื่อง'};
+const uL=i=>(i&&i.unit)||'ชิ้น';
+let MASTER={depts:[],staffs:[],cats:{...CAT_DEF},energy:[...EN_DEF],units:[...UN_DEF]},MS_META=null;
+function applyMaster(m){m=m||{};MASTER={depts:Array.isArray(m.depts)?m.depts:[],staffs:Array.isArray(m.staffs)?m.staffs:[],cats:m.cats&&typeof m.cats==='object'?m.cats:{...CAT_DEF},energy:Array.isArray(m.energy)&&m.energy.length?m.energy:[...EN_DEF],units:Array.isArray(m.units)&&m.units.length?m.units:[...UN_DEF]};MS_META=m.updatedBy?{by:m.updatedBy,at:m.updatedAt}:null;Object.keys(CAT_TH).forEach(k=>delete CAT_TH[k]);Object.assign(CAT_TH,MASTER.cats)}
 const catL=c=>{const n=CAT_TH[String(c||'').trim().toUpperCase()];return n?`${c} · ${n}`:String(c||'')};
 const SP={'จำหน่ายแล้ว':'p-late','งดให้ยืม':'p-dmg','พร้อมให้ยืม':'p-done','ถูกยืม':'p-open','ชำรุด':'p-dmg','ส่งซ่อม':'p-dmg','สูญหาย':'p-late'};
 const status=l=>l.ret?(l.lines.some(x=>x.cond==='dmg'||x.cond==='lost')?'dmg':'done'):(l.due<today()?'late':'open');
 const ST={open:['ยืมอยู่','p-open'],late:['เกินกำหนด','p-late'],done:['คืนแล้ว','p-done'],dmg:['คืน-มีชำรุด/สูญหาย','p-dmg']};
 const pill=l=>{const s=ST[status(l)];return `<span class="pill ${s[1]}">${s[0]}</span>`};
-const lineTxt=l=>l.lines.map(x=>`${esc(item(x.item).name)}${x.qty>1?' × '+x.qty:''} <span class="mono muted" style="font-size:12px">${esc(item(x.item).asset)}</span>`).join('<br>');
+const lineTxt=l=>l.lines.map(x=>`${esc(item(x.item).name)}${x.qty>1?' × '+x.qty+' '+esc(uL(item(x.item))):''} <span class="mono muted" style="font-size:12px">${esc(item(x.item).asset)}</span>`).join('<br>');
 const lateDays=l=>{const [y,m,d]=l.due.split('-').map(Number),[a,b,c]=today().split('-').map(Number);return Math.round((new Date(a,b-1,c)-new Date(y,m-1,d))/864e5)};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -163,7 +167,7 @@ function renderLogins(){const b=$('#lgList');if(!b)return;$('#lgNum').textConten
  b.innerHTML=LOGINS.length?'<table class="ps-t lg stack"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>อุปกรณ์</th></tr></thead><tbody>'+LOGINS.map(l=>`<tr><td data-l="เวลา" class="mono">${thDT(l.at)}</td><td data-l="ผู้ใช้"><b>${esc(NAMES[l.email]||l.name||'')}</b> <span class="mono muted" style="font-size:12.5px">${esc(l.email)}</span></td><td data-l="อุปกรณ์">${esc(l.device||'')}</td></tr>`).join('')+'</tbody></table>':'<p class="muted" style="margin:8px 0 0">ยังไม่มีประวัติ</p>'}
 setInterval(()=>{if(location.hash==='#users'||location.hash==='#design')renderPres()},15000);
 async function saveMaster(msg){if(!isStaff()){toast('เฉพาะเจ้าหน้าที่ส่วนคลังสินค้าหรือผู้ดูแลระบบ');return false}
- const d={depts:MASTER.depts,staffs:MASTER.staffs,cats:MASTER.cats,energy:MASTER.energy};
+ const d={depts:MASTER.depts,staffs:MASTER.staffs,cats:MASTER.cats,energy:MASTER.energy,units:MASTER.units};
  if(mode!=='fb'){S.master={...d,updatedBy:'demo',updatedAt:new Date().toISOString()};applyMaster(S.master);localSave();refresh();toast(msg);return true}
  try{const {FS,db}=fb;await FS.setDoc(FS.doc(db,'master','lists'),{...d,updatedBy:me(),updatedAt:new Date().toISOString()});audit(msg);toast(msg);return true}
  catch(e){toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message));return false}}
@@ -184,11 +188,12 @@ function renderMaster(){msField('b_dept',MASTER.depts,'depts','เลือก�
  $('#msDepts').innerHTML=[...MASTER.depts].sort(th).map(v=>row('depts',v)).join('')||empty('ยังไม่มีรายชื่อ — ตอนนี้ใบยืมพิมพ์หน่วยงานได้อิสระ');
  $('#msCats').innerHTML=Object.keys(MASTER.cats).sort().map(c=>`<li class="cat"><span class="ms-code mono">${esc(c)}</span><input class="ms-cn" data-ms-cat="${esc(c)}" value="${esc(MASTER.cats[c])}" aria-label="ชื่อหมวด ${esc(c)}"><span class="ms-u">${use('cat',c)} รายการ</span><button class="ms-del" data-ms-del="cats" data-v="${esc(c)}" type="button" aria-label="ลบหมวด ${esc(c)}">×</button></li>`).join('')||empty('ยังไม่มีหมวด');
  $('#msEnergy').innerHTML=MASTER.energy.map(v=>row('energy',v,`<span class="ms-u">${use('energy',v)} รายการ</span>`)).join('')||empty('ยังไม่มีประเภท');
- for(const k of ['depts','energy'])$('#msN'+k).textContent=MASTER[k].length+' รายการ';$('#msNcats').textContent=Object.keys(MASTER.cats).length+' หมวด';
+ $('#msUnits').innerHTML=MASTER.units.map(v=>row('units',v,`<span class="ms-u">${S.items.filter(i=>i.unit===v).length} รายการ</span>`)).join('')||empty('ยังไม่มีหน่วยนับ');
+ for(const k of ['depts','energy','units'])$('#msN'+k).textContent=MASTER[k].length+' รายการ';$('#msNcats').textContent=Object.keys(MASTER.cats).length+' หมวด';
  $('#msInfo').textContent=MS_META?`แก้ไขล่าสุด ${thDT(MS_META.at)} โดย ${MS_META.by}`:''}
 function msAdd(key){if(key==='cats'){const c=$('#msIn_catc').value.trim().toUpperCase(),n=$('#msIn_catn').value.trim();if(!c||!n){toast('กรอกรหัสและชื่อหมวด');return}if(MASTER.cats[c]){toast('มีรหัสหมวดนี้แล้ว');return}MASTER.cats={...MASTER.cats,[c]:n};$('#msIn_catc').value='';$('#msIn_catn').value='';saveMaster('เพิ่มหมวด '+c+' · '+n);return}
  const inp=$('#msIn_'+key),v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(MASTER[key].some(x=>x.toLowerCase()===v.toLowerCase())){toast('มีในรายการแล้ว');return}
- MASTER[key]=[...MASTER[key],v];inp.value='';saveMaster('เพิ่ม '+v+' ใน'+({depts:'หน่วยงาน',staffs:'รายชื่อเจ้าหน้าที่',energy:'ประเภทพลังงาน'}[key]))}
+ MASTER[key]=[...MASTER[key],v];inp.value='';saveMaster('เพิ่ม '+v+' ใน'+({depts:'หน่วยงาน',staffs:'รายชื่อเจ้าหน้าที่',energy:'ประเภทพลังงาน',units:'หน่วยนับ'}[key]))}
 let LASTBK=null,bkLoaded=false;const BK_DAYS=7;
 function renderBk(){const show=mode==='fb'&&isAdm()&&bkLoaded;const days=LASTBK&&LASTBK.at?Math.floor((Date.now()-new Date(LASTBK.at))/864e5):null;
  const lvl=days==null?'red':days>=BK_DAYS?'red':days>=BK_DAYS-2?'warn':'ok';
@@ -269,12 +274,12 @@ async function importXlsx(file){
   if(!window.XLSX)await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
   const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
   const H=rows[0].map(x=>String(x).trim()),col=n=>H.indexOf(n);
-  const C={no:col('รหัส'),cat:col('หมวดทรัพย์สิน'),asset:col('เลขที่ทรัพย์สิน'),name:col('ชื่อทรัพย์สิน/รุ่น'),energy:col('ประเภทพลังงาน'),qty:col('จำนวน'),status:col('สถานะ'),cond:col('สภาพ'),acq:col('วันที่ได้มา')};
+  const C={no:col('รหัส'),cat:col('หมวดทรัพย์สิน'),asset:col('เลขที่ทรัพย์สิน'),name:col('ชื่อทรัพย์สิน/รุ่น'),energy:col('ประเภทพลังงาน'),qty:col('จำนวน'),unit:col('หน่วยนับ'),status:col('สถานะ'),cond:col('สภาพ'),acq:col('วันที่ได้มา')};
   if(C.asset<0||C.name<0)throw new Error('ไม่พบคอลัมน์ "เลขที่ทรัพย์สิน" หรือ "ชื่อทรัพย์สิน/รุ่น" ในแถวแรก');
   let add=0,upd=0;const g=(r,k)=>C[k]<0?'':r[C[k]];
   rows.slice(1).forEach((r,i)=>{const a=typeof g(r,'asset')==='number'?String(Math.round(g(r,'asset'))):String(g(r,'asset')).trim();if(!a)return;const id='a'+a;
-   const d={no:g(r,'no')===''?i+1:+g(r,'no')||g(r,'no'),cat:String(g(r,'cat')).trim(),asset:a,name:String(g(r,'name')).trim(),energy:String(g(r,'energy')).trim()||'ไม่ต้องใช้พลังงาน',qty:+g(r,'qty')||1,acq:isoAny(g(r,'acq'))};
-   const ex=S.items.find(x=>x.id===id);if(ex){Object.assign(ex,d);upd++}else{S.items.push({id,...d,status:String(g(r,'status')).trim()||'พร้อมให้ยืม',cond:String(g(r,'cond')).trim()||'พร้อมใช้'});add++}});
+   const d={no:g(r,'no')===''?i+1:+g(r,'no')||g(r,'no'),cat:String(g(r,'cat')).trim(),asset:a,name:String(g(r,'name')).trim(),energy:String(g(r,'energy')).trim()||'ไม่ต้องใช้พลังงาน',qty:+g(r,'qty')||1,acq:isoAny(g(r,'acq'))};const un=String(g(r,'unit')).trim();if(un)d.unit=un;
+   const ex=S.items.find(x=>x.id===id);if(ex){Object.assign(ex,d);upd++}else{S.items.push({id,...d,unit:d.unit||guessUnit(d.name),status:String(g(r,'status')).trim()||'พร้อมให้ยืม',cond:String(g(r,'cond')).trim()||'พร้อมใช้'});add++}});
   $('#xMsg').textContent=`เพิ่มใหม่ ${add} · อัปเดต ${upd} รายการ`;
   await save(`นำเข้าอุปกรณ์แล้ว — เพิ่ม ${add} อัปเดต ${upd}`);
  }catch(e){console.error(e);$('#xMsg').textContent='นำเข้าไม่สำเร็จ: '+(e.message||e)}
@@ -364,7 +369,7 @@ function render(){
  OPTS='<option value="">— เลือกอุปกรณ์ —</option>'+cats.map(c=>{const g=S.items.filter(i=>i.cat===c).sort((x,y)=>x.name.localeCompare(y.name,'th')||x.asset.localeCompare(y.asset));const n=g.filter(i=>avail(i.id)>0).length;return `<optgroup label="หมวด ${esc(catL(c))} — พร้อมให้ยืม ${n} จาก ${g.length}">`+g.map(i=>{const a=avail(i.id)>0;return `<option value="${esc(i.id)}"${a?'':' disabled'}>${esc(i.asset)} · ${esc(i.name)}${a?'':' — '+esc(itemState(i))}</option>`}).join('')+'</optgroup>'}).join('');
  document.querySelectorAll('.bi').forEach(e=>{const v=e.value;e.innerHTML=OPTS;e.value=v});lockDup();
  const uniq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
- $('#depts').innerHTML=uniq(MASTER.depts.length?MASTER.depts:S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(MASTER.staffs.length?MASTER.staffs:S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));{const e=$('#i_energy');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.energy,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}renderMaster();$('#cats').innerHTML=[...new Set([...S.items.map(i=>i.cat),...Object.keys(CAT_TH)].filter(Boolean))].map(v=>`<option value="${esc(v)}">${esc(CAT_TH[v]||'')}</option>`).join('');
+ $('#depts').innerHTML=uniq(MASTER.depts.length?MASTER.depts:S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(MASTER.staffs.length?MASTER.staffs:S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));{const e=$('#i_energy');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.energy,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}{const e=$('#i_unit');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.units,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}renderMaster();$('#cats').innerHTML=[...new Set([...S.items.map(i=>i.cat),...Object.keys(CAT_TH)].filter(Boolean))].map(v=>`<option value="${esc(v)}">${esc(CAT_TH[v]||'')}</option>`).join('');
  // return
  $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${esc(l.id)}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
  renderRecords();renderItems();renderDamaged();renderReport();
@@ -450,7 +455,7 @@ function renderItems(){
  const q=$('#iq').value.trim().toLowerCase(),c=$('#icf').value,en=$('#ief').value,st=$('#isf').value;
  const rows=S.items.filter(i=>(!c||i.cat===c)&&(!en||i.energy===en)&&(!st||itemState(i)===st)&&(!q||(i.asset+' '+i.name).toLowerCase().includes(q)));
  $('#itemCount').textContent=(rows.length===S.items.length?'':rows.length+' จาก ')+S.items.length+' รายการ';
- $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td>${esc(catL(i.cat))}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td>${isStaff()?`<button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">ไม่พบอุปกรณ์</td></tr>';
+ $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td class="nw">${esc(i.qty)} ${esc(uL(i))}</td><td>${esc(catL(i.cat))}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td>${isStaff()?`<button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">ไม่พบอุปกรณ์</td></tr>';
  $('#iMore').style.display=rows.length>iLim?'':'none';$('#iMore').textContent=`แสดงเพิ่ม (เหลืออีก ${rows.length-iLim})`;
 }
 
@@ -564,13 +569,15 @@ function openReturn(id){
 let editId=null;
 function resetItem(){editId=null;$('#fItem').reset();$('#iTitle').textContent='เพิ่มอุปกรณ์';$('#iErr').textContent='';$('#iPanel').style.display='none';syncDP()}
 $('#iCancel').addEventListener('click',resetItem);
-$('#iAdd').addEventListener('click',()=>{resetItem();$('#iPanel').style.display='';$('#i_asset').focus()});
+$('#i_name').addEventListener('input',()=>{const u=$('#i_unit');if(u&&!u.dataset.man)u.value=guessUnit($('#i_name').value)});
+$('#i_unit').addEventListener('change',e=>{e.target.dataset.man=1});
+$('#iAdd').addEventListener('click',()=>{resetItem();$('#i_unit').dataset.man='';$('#i_unit').value=MASTER.units[0]||'';$('#iPanel').style.display='';$('#i_asset').focus()});
 $('#iMore').addEventListener('click',()=>{iLim+=100;renderItems()});
 $('#stTiles').addEventListener('click',e=>{const a=e.target.closest('[data-st]');if(!a)return;const s=$('#isf');if([...s.options].some(o=>o.value===a.dataset.st||o.text===a.dataset.st))s.value=a.dataset.st;else s.value='';$('#iq').value='';$('#icf').value='';$('#ief').value='';iLim=60;renderItems()});
 for(const id of ['#iq','#icf','#ief','#isf'])$(id).addEventListener(id==='#iq'?'input':'change',()=>{iLim=60;renderItems()});
 $('#fItem').addEventListener('submit',e=>{
  e.preventDefault();const g=i=>$('#'+i).value.trim();
- const d={asset:g('i_asset'),cat:g('i_cat'),name:g('i_name'),energy:g('i_energy'),qty:parseInt(g('i_qty'))||0,status:g('i_status'),cond:g('i_cond'),acq:g('i_acq')};
+ const d={asset:g('i_asset'),cat:g('i_cat'),name:g('i_name'),energy:g('i_energy'),qty:parseInt(g('i_qty'))||0,unit:g('i_unit')||guessUnit(g('i_name')),status:g('i_status'),cond:g('i_cond'),acq:g('i_acq')};
  if(d.cat&&!MASTER.cats[d.cat]&&!(editId&&IM[editId]&&IM[editId].cat===d.cat)){$('#iErr').textContent='กรุณาเลือกหมวดจากรายการ (เพิ่มหมวดได้ที่ ตั้งค่าทั่วไป)';return}
  if(!d.asset||!d.name||!d.cat||d.qty<1){$('#iErr').textContent='กรุณากรอกเลขที่ทรัพย์สิน หมวด ชื่อ และจำนวนอย่างน้อย 1';return}
  if(S.items.some(i=>i.asset===d.asset&&i.id!==editId)){$('#iErr').textContent='เลขที่ทรัพย์สินนี้มีอยู่แล้ว';return}
@@ -608,7 +615,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+PCSS+'</style>');
 function paperHTML(l){
  const f=(v,c)=>`<span class="f${c?' c':''}">${esc(v)}</span>`;
  const [n1,n2]=l.no.split('/');
- const it=i=>{const x=l.lines[i];if(!x)return '';const t=item(x.item);return `${t.name}  เลขที่ทรัพย์สิน ${t.asset}  จำนวน ${esc(x.qty)}${x.note?' – '+x.note:''}`};
+ const it=i=>{const x=l.lines[i];if(!x)return '';const t=item(x.item);return `${t.name}  เลขที่ทรัพย์สิน ${t.asset}  จำนวน ${esc(x.qty)} ${esc(uL(t))}${x.note?' – '+x.note:''}`};
  const r=l.ret||{},cond={dmg:'ชำรุด',lost:'สูญหาย'};
  const bad=l.ret?l.lines.filter(x=>cond[x.cond]).map(x=>item(x.item).name+' '+cond[x.cond]+(x.detail?' ('+x.detail+')':'')):[];
  const nt=[...bad,r.note].filter(Boolean).join(' · ');
@@ -649,8 +656,8 @@ $('#dPrint').addEventListener('click',()=>{if(!curDoc)return;const w=window.open
 
 $('#csv').addEventListener('click',async()=>{
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const head=['เลขที่','วันที่ยืม','กำหนดคืน','ชื่อ-สกุล','หน่วยงาน','ตำแหน่ง','เบอร์ติดต่อ','เลขที่ใบงานแจ้งซ่อม','วัตถุประสงค์','เลขที่ทรัพย์สิน','อุปกรณ์','จำนวน','รายละเอียดชำรุด/สูญหาย','ผู้ส่งมอบ','สถานะ','วันที่คืน','เวลาคืน','ผู้ส่งคืน','ผู้รับคืน','สภาพ'];
- const rows=S.loans.flatMap(l=>l.lines.map(x=>[l.no,toBE(l.date),toBE(l.due),l.name,l.dept,l.pos,l.tel,l.wo||'',l.purpose,item(x.item).asset,item(x.item).name,x.qty,x.detail||x.note||'',l.staff,ST[status(l)][0],toBE(l.ret?.date),l.ret?.time,l.ret?.name,l.ret?.staff,{ok:'ปกติ',dmg:'ชำรุด',lost:'สูญหาย'}[x.cond]||'']));
+ const head=['เลขที่','วันที่ยืม','กำหนดคืน','ชื่อ-สกุล','หน่วยงาน','ตำแหน่ง','เบอร์ติดต่อ','เลขที่ใบงานแจ้งซ่อม','วัตถุประสงค์','เลขที่ทรัพย์สิน','อุปกรณ์','จำนวน','หน่วยนับ','รายละเอียดชำรุด/สูญหาย','ผู้ส่งมอบ','สถานะ','วันที่คืน','เวลาคืน','ผู้ส่งคืน','ผู้รับคืน','สภาพ'];
+ const rows=S.loans.flatMap(l=>l.lines.map(x=>[l.no,toBE(l.date),toBE(l.due),l.name,l.dept,l.pos,l.tel,l.wo||'',l.purpose,item(x.item).asset,item(x.item).name,x.qty,uL(item(x.item)),x.detail||x.note||'',l.staff,ST[status(l)][0],toBE(l.ret?.date),l.ret?.time,l.ret?.name,l.ret?.staff,{ok:'ปกติ',dmg:'ชำรุด',lost:'สูญหาย'}[x.cond]||'']));
  const csv='﻿'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n');
  saveFile('ทะเบียนใบยืม_'+today()+'.csv',csv,'text/csv;charset=utf-8')
 });
@@ -661,7 +668,7 @@ document.addEventListener('click',e=>{
  e.preventDefault();const d=t.dataset;
  if(d.view)openDoc(d.view);
  else if(d.ret)openReturn(d.ret);
- else if(d.edit){const i=IM[d.edit];editId=i.id;$('#iPanel').style.display='';$('#iTitle').textContent='แก้ไข '+i.asset;msOpt('#i_cat',i.cat,catL(i.cat));msOpt('#i_energy',i.energy,i.energy);for(const k of ['asset','cat','name','energy','qty','status','cond','acq'])$('#i_'+k).value=i[k]??'';syncDP();$('#iPanel').scrollIntoView({block:'start'});$('#i_name').focus()}
+ else if(d.edit){const i=IM[d.edit];editId=i.id;$('#iPanel').style.display='';$('#iTitle').textContent='แก้ไข '+i.asset;msOpt('#i_cat',i.cat,catL(i.cat));msOpt('#i_energy',i.energy,i.energy);msOpt('#i_unit',i.unit||guessUnit(i.name),i.unit||guessUnit(i.name));for(const k of ['asset','cat','name','energy','qty','status','cond','acq'])$('#i_'+k).value=i[k]??'';$('#i_unit').value=i.unit||guessUnit(i.name);$('#i_unit').dataset.man=i.unit?1:'';syncDP();$('#iPanel').scrollIntoView({block:'start'});$('#i_name').focus()}
  else if(d.del){
   if(S.loans.some(l=>l.lines.some(x=>x.item===d.del))){toast('ลบไม่ได้ เพราะมีประวัติการยืม');return}
   if(t.dataset.sure){S.items=S.items.filter(x=>x.id!==d.del);IM=IX();save('ลบอุปกรณ์แล้ว')}else{t.dataset.sure=1;t.textContent='ยืนยันลบ?';t.classList.add('r');setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='ลบ';t.classList.remove('r')}},3000)}
@@ -675,7 +682,7 @@ $('#clearSample').addEventListener('click',e=>{
 ['#rpType','#rpYear','#rpSub'].forEach(s=>$(s).addEventListener('change',renderReport));
 $('#rpPrint').addEventListener('click',()=>window.print());
 $('#rpCsv').addEventListener('click',()=>{const P=rpPeriod(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=[['เลขที่','วันที่ยืม','กำหนดคืน','วันที่คืน','ชื่อ-สกุล','หน่วยงาน','เลขที่ใบงานแจ้งซ่อม','วัตถุประสงค์','เลขที่ทรัพย์สิน','อุปกรณ์','จำนวน','สภาพตอนคืน','สถานะใบยืม'],...rpRows.flatMap(l=>l.lines.map(x=>[l.no,toBE(l.date),toBE(l.due),toBE(l.ret?.date),l.name,l.dept,l.wo||'',l.purpose,item(x.item).asset,item(x.item).name,x.qty,{ok:'ปกติ',dmg:'ชำรุด',lost:'สูญหาย'}[x.cond]||'',ST[status(l)][0]]))];
+ const rows=[['เลขที่','วันที่ยืม','กำหนดคืน','วันที่คืน','ชื่อ-สกุล','หน่วยงาน','เลขที่ใบงานแจ้งซ่อม','วัตถุประสงค์','เลขที่ทรัพย์สิน','อุปกรณ์','จำนวน','หน่วยนับ','สภาพตอนคืน','สถานะใบยืม'],...rpRows.flatMap(l=>l.lines.map(x=>[l.no,toBE(l.date),toBE(l.due),toBE(l.ret?.date),l.name,l.dept,l.wo||'',l.purpose,item(x.item).asset,item(x.item).name,x.qty,uL(item(x.item)),{ok:'ปกติ',dmg:'ชำรุด',lost:'สูญหาย'}[x.cond]||'',ST[status(l)][0]]))];
  saveFile('รายงานการยืม_'+P.label.replace(/\s+/g,'_')+'.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')});
 $('#q').addEventListener('input',renderRecords);$('#dq').addEventListener('input',renderDamaged);$('#dsf').addEventListener('change',renderDamaged);
 $('#dCsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -709,13 +716,14 @@ $('#v-settings').addEventListener('click',e=>{const a=e.target.closest('[data-ms
  if(a)msAdd(a.dataset.msAdd);
  if(d){const k=d.dataset.msDel,v=d.dataset.v;
   if(k==='cats'){const n=S.items.filter(i=>i.cat===v).length;if(n){toast(`ลบไม่ได้ มีอุปกรณ์ในหมวด ${v} อยู่ ${n} รายการ`);return}}
+  if(k==='units'){const n=S.items.filter(i=>i.unit===v).length;if(n){toast(`ลบไม่ได้ มีอุปกรณ์ใช้หน่วย "${v}" อยู่ ${n} รายการ`);return}}
   if(k==='energy'){const n=S.items.filter(i=>i.energy===v).length;if(n){toast(`ลบไม่ได้ มีอุปกรณ์ใช้ "${v}" อยู่ ${n} รายการ`);return}}
   if(!d.dataset.sure){d.dataset.sure=1;d.textContent='ลบ?';d.classList.add('sure');setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='×';d.classList.remove('sure')}},3000);return}
   if(k==='cats'){const c={...MASTER.cats};delete c[v];MASTER.cats=c}else MASTER[k]=MASTER[k].filter(x=>x!==v);saveMaster('ลบ '+v)}
  if(p){const k=p.dataset.msPull,src=k==='depts'?S.loans.map(l=>l.dept):S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]);const add=[...new Set(src.filter(Boolean).map(s=>String(s).trim()))].filter(x=>!MASTER[k].includes(x));if(!add.length){toast('ไม่มีรายชื่อใหม่จากใบยืมเดิม');return}MASTER[k]=[...MASTER[k],...add];saveMaster(`ดึงรายชื่อจากใบยืมเดิม ${add.length} รายการ`)}});
 $('#v-settings').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;
  if(t.matches('.ms-cn')){e.preventDefault();const c=t.dataset.msCat,n=t.value.trim();if(!n||n===MASTER.cats[c])return;MASTER.cats={...MASTER.cats,[c]:n};saveMaster('แก้ชื่อหมวด '+c+' เป็น '+n);t.blur();return}
- const m=t.id&&t.id.match(/^msIn_(depts|staffs|energy|catc|catn)$/);if(m){e.preventDefault();msAdd(m[1].startsWith('cat')?'cats':m[1])}});$('#bkWarnGo').addEventListener('click',()=>backup());
+ const m=t.id&&t.id.match(/^msIn_(depts|staffs|energy|units|catc|catn)$/);if(m){e.preventDefault();msAdd(m[1].startsWith('cat')?'cats':m[1])}});$('#bkWarnGo').addEventListener('click',()=>backup());
 $('#rsFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)restorePick(f);e.target.value=''});
 $('#rsGo').addEventListener('click',e=>restoreGo(e.target));
 $('#auBtn').addEventListener('click',loadAudit);$('#mqBtn').addEventListener('click',loadQuota);
