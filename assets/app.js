@@ -182,10 +182,9 @@ function renderMaster(){msField('b_dept',MASTER.depts,'depts','เลือก�
  const row=(key,v,extra='')=>`<li><span class="ms-v">${esc(v)}</span>${extra}<button class="ms-del" data-ms-del="${key}" data-v="${esc(v)}" type="button" aria-label="ลบ ${esc(v)}">×</button></li>`;
  const empty=t=>`<li class="ms-empty">${t}</li>`;
  $('#msDepts').innerHTML=[...MASTER.depts].sort(th).map(v=>row('depts',v)).join('')||empty('ยังไม่มีรายชื่อ — ตอนนี้ใบยืมพิมพ์หน่วยงานได้อิสระ');
- $('#msStaffs').innerHTML=[...MASTER.staffs].sort(th).map(v=>row('staffs',v)).join('')||empty('ยังไม่มีรายชื่อ — ตอนนี้ใบยืมพิมพ์ชื่อได้อิสระ');
  $('#msCats').innerHTML=Object.keys(MASTER.cats).sort().map(c=>`<li class="cat"><span class="ms-code mono">${esc(c)}</span><input class="ms-cn" data-ms-cat="${esc(c)}" value="${esc(MASTER.cats[c])}" aria-label="ชื่อหมวด ${esc(c)}"><span class="ms-u">${use('cat',c)} รายการ</span><button class="ms-del" data-ms-del="cats" data-v="${esc(c)}" type="button" aria-label="ลบหมวด ${esc(c)}">×</button></li>`).join('')||empty('ยังไม่มีหมวด');
  $('#msEnergy').innerHTML=MASTER.energy.map(v=>row('energy',v,`<span class="ms-u">${use('energy',v)} รายการ</span>`)).join('')||empty('ยังไม่มีประเภท');
- for(const k of ['depts','staffs','energy'])$('#msN'+k).textContent=MASTER[k].length+' รายการ';$('#msNcats').textContent=Object.keys(MASTER.cats).length+' หมวด';
+ for(const k of ['depts','energy'])$('#msN'+k).textContent=MASTER[k].length+' รายการ';$('#msNcats').textContent=Object.keys(MASTER.cats).length+' หมวด';
  $('#msInfo').textContent=MS_META?`แก้ไขล่าสุด ${thDT(MS_META.at)} โดย ${MS_META.by}`:''}
 function msAdd(key){if(key==='cats'){const c=$('#msIn_catc').value.trim().toUpperCase(),n=$('#msIn_catn').value.trim();if(!c||!n){toast('กรอกรหัสและชื่อหมวด');return}if(MASTER.cats[c]){toast('มีรหัสหมวดนี้แล้ว');return}MASTER.cats={...MASTER.cats,[c]:n};$('#msIn_catc').value='';$('#msIn_catn').value='';saveMaster('เพิ่มหมวด '+c+' · '+n);return}
  const inp=$('#msIn_'+key),v=inp.value.trim().replace(/\s+/g,' ');if(!v)return;if(MASTER[key].some(x=>x.toLowerCase()===v.toLowerCase())){toast('มีในรายการแล้ว');return}
@@ -539,7 +538,7 @@ function openReturn(id){
   <label><span class="lbl">เวลา</span><input type="time" id="r_time" value="${nowT()}" autocomplete="off"></label>
   <div class="full"><span class="lbl">สภาพอุปกรณ์ที่รับคืน</span>${l.lines.map((x,i)=>`<div class="rl"><div class="rr"><span>${esc(item(x.item).name)} <span class="mono muted" style="font-size:13px">${esc(item(x.item).asset)}</span></span><select data-c="${i}" aria-label="สภาพ"><option value="ok">ปกติ</option><option value="dmg">ชำรุด</option><option value="lost">สูญหาย</option></select></div><textarea autocomplete="off" data-dd="${i}" rows="2" hidden aria-label="รายละเอียด"></textarea></div>`).join('')}</div>
   <label class="full"><span class="lbl">หมายเหตุ</span><input id="r_note" autocomplete="off"></label>
-  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้รับมอบ</span>${MASTER.staffs.length?`<select id="r_staff" required><option value="">— เลือกเจ้าหน้าที่ผู้รับมอบ —</option>${MASTER.staffs.map(v=>`<option${v===l.staff?' selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input id="r_staff" value="${esc(l.staff)}" list="staffs" required autocomplete="off">`}</label>
+  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้รับมอบ <small class="lock-n">🔒 ผู้ที่ล็อกอินอยู่</small></span><input id="r_staff" class="locked" value="${esc(myName())}" readonly tabindex="-1" aria-readonly="true" autocomplete="off"></label>
   <div class="full"><div class="err" id="rErr"></div><div class="actions"><button class="btn r" type="submit">ยืนยันรับคืนครบถ้วน</button></div></div>
  </form>`;
  mountDP($('#retPanel'));markReq($('#retPanel'));
@@ -547,7 +546,6 @@ function openReturn(id){
  $('#fRet').addEventListener('submit',e=>{
   e.preventDefault();const g=i=>$('#'+i).value.trim();
   if(!g('r_name')||!g('r_date')||!g('r_staff')){$('#rErr').textContent='กรุณากรอกชื่อผู้ส่งคืน วันที่ และผู้รับมอบ';return}
-  if(MASTER.staffs.length&&!MASTER.staffs.includes(g('r_staff'))){$('#rErr').textContent='กรุณาเลือกผู้รับมอบจากรายชื่อเจ้าหน้าที่ (เพิ่มได้ที่ ตั้งค่าทั่วไป)';return}
   if(document.querySelector('#fRet .dpv.bad')){$('#rErr').textContent='รูปแบบวันที่ไม่ถูกต้อง ใช้ วว/ดด/ปปปป (พ.ศ.)';return}
   const sels=[...document.querySelectorAll('#fRet [data-c]')],dd=s=>$('#fRet [data-dd="'+s.dataset.c+'"]');
   const miss=sels.find(s=>s.value!=='ok'&&!dd(s).value.trim());
@@ -555,7 +553,7 @@ function openReturn(id){
   S.dmg=S.dmg||[];
   sels.forEach(s=>{const x=l.lines[s.dataset.c],det=dd(s).value.trim();x.cond=s.value;if(s.value!=='ok')x.detail=det;const it=IM[x.item];if(it){if(s.value==='dmg')it.cond='ชำรุด';if(s.value==='lost')it.status='สูญหาย'}
    if(s.value!=='ok')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:s.value==='dmg'?'ชำรุด':'สูญหาย',detail:det,date:g('r_date'),by:g('r_staff'),rec:me(),status:'รอตัดจำหน่าย',log:[{a:'แจ้ง'+(s.value==='dmg'?'ชำรุด':'สูญหาย'),by:me(),at:new Date().toISOString()}]})});
-  l.ret={name:g('r_name'),dept:g('r_dept'),date:g('r_date'),time:g('r_time'),staff:g('r_staff'),note:g('r_note'),by:me(),at:new Date().toISOString()};
+  l.ret={name:g('r_name'),dept:g('r_dept'),date:g('r_date'),time:g('r_time'),staff:myName(),staffBy:mode==='fb'?me():'',note:g('r_note'),by:me(),at:new Date().toISOString()};
   $('#retPanel').innerHTML='<p class="muted">เลือกใบยืมทางซ้ายเพื่อบันทึกการรับคืน</p>';
   save('รับคืน '+l.no+' เรียบร้อย');
  });

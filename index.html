@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0b1220">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=40">
+<link rel="stylesheet" href="assets/style.css?v=41">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -151,17 +151,12 @@
 
 <section class="v" id="v-settings">
  <div class="sec-h"><h2>ตั้งค่าทั่วไป · Master Data</h2><span class="muted" id="msInfo" style="font-size:13px"></span></div>
- <p class="hint" style="margin:0 0 16px">ข้อมูลหลักที่ใช้ในแบบฟอร์มทั้งระบบ · เจ้าหน้าที่ส่วนคลังสินค้าและผู้ดูแลระบบแก้ไขได้ · บันทึกทันทีเมื่อเพิ่ม แก้ หรือลบ · ถ้ามีรายชื่อหน่วยงาน/เจ้าหน้าที่ ใบยืมจะต้องเลือกจากรายชื่อนี้</p>
+ <p class="hint" style="margin:0 0 16px">ข้อมูลหลักที่ใช้ในแบบฟอร์มทั้งระบบ · เจ้าหน้าที่ส่วนคลังสินค้าและผู้ดูแลระบบแก้ไขได้ · บันทึกทันทีเมื่อเพิ่ม แก้ หรือลบ · ถ้ามีรายชื่อหน่วยงาน ใบยืมจะต้องเลือกจากรายชื่อนี้ · ชื่อเจ้าหน้าที่ผู้ส่งมอบ/ผู้รับมอบใช้ชื่อผู้ที่ล็อกอินอยู่โดยอัตโนมัติ</p>
  <div class="ms-grid">
   <div class="panel ms"><div class="ms-h"><h3>หน่วยงาน</h3><span class="ms-n" id="msNdepts"></span></div>
    <ul class="ms-list" id="msDepts"></ul>
    <div class="ms-add"><input id="msIn_depts" placeholder="เพิ่มหน่วยงาน เช่น ฝ่ายวิศวกรรม" autocomplete="off"><button class="btn r s" data-ms-add="depts" type="button">เพิ่ม</button></div>
    <button class="ms-pull" data-ms-pull="depts" type="button">ดึงรายชื่อจากใบยืมเดิม</button></div>
-  <div class="panel ms"><div class="ms-h"><h3>เจ้าหน้าที่ผู้ส่งมอบ / รับคืน</h3><span class="ms-n" id="msNstaffs"></span></div>
-   <ul class="ms-list" id="msStaffs"></ul>
-   <div class="ms-add"><input id="msIn_staffs" placeholder="เพิ่มชื่อ-สกุล เจ้าหน้าที่" autocomplete="off"><button class="btn r s" data-ms-add="staffs" type="button">เพิ่ม</button></div>
-   <p class="ms-tip">ใช้แสดงชื่อในใบยืมเท่านั้น ไม่เกี่ยวกับบัญชีผู้ใช้ในระบบ</p>
-   <button class="ms-pull" data-ms-pull="staffs" type="button">ดึงรายชื่อจากใบยืมเดิม</button></div>
   <div class="panel ms"><div class="ms-h"><h3>หมวดทรัพย์สิน</h3><span class="ms-n" id="msNcats"></span></div>
    <ul class="ms-list" id="msCats"></ul>
    <div class="ms-add cat"><input id="msIn_catc" placeholder="รหัส เช่น Z300" autocomplete="off" class="mono"><input id="msIn_catn" placeholder="ชื่อหมวด" autocomplete="off"><button class="btn r s" data-ms-add="cats" type="button">เพิ่ม</button></div>
@@ -268,6 +263,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=43"></script>
+<script src="assets/app.js?v=44"></script>
 </body>
 </html>
