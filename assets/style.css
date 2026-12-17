@@ -486,3 +486,12 @@ header .wrap::before{display:none}
 .adm-btn:hover .ab-go{transform:translateX(3px);stroke:var(--sl)}
 .adm-btn .cnt:empty{display:none}
 .back-l{font-size:13.5px;color:var(--sl);text-decoration:none}.back-l:hover{text-decoration:underline}
+/* System Admin groups */
+.ag{margin-bottom:22px;border-top:4px solid var(--c,var(--sl))}
+.ag.ag-db{--c:var(--sl)}.ag.ag-us{--c:var(--ok)}.ag.ag-mo{--c:#d4a106}
+.ag-head{display:flex;align-items:center;gap:14px;margin:-2px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--ln)}
+.ag-head h2{margin:0;font-size:20px}.ag-head p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.ag-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.ag-ic svg{width:23px;height:23px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ag-h3{font-size:16.5px;margin:20px 0 6px}.ag-head+.ag-h3,.ag-head+div>.ag-h3:first-child{margin-top:4px}
+.ag .adm-btn{margin:0}
