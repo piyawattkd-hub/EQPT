@@ -29,9 +29,9 @@ const itemState=i=>out(i.id)?'ถูกยืม':i.status!=='พร้อมใ
 const EI={'ไฟฟ้า':'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','แบตเตอรี่':'<rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21 10.5v3M7 10v4M10.5 10v4"/>','น้ำมันเชื้อเพลิง':'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','ก๊าซ / แก๊สเชื้อเพลิง':'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 10 6 12.5 6 15a6 6 0 0 0 6 6z"/>','ไม่ต้องใช้พลังงาน':'<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3.5 16.5a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>'};
 const ico=n=>EI[n]?`<svg class="ei" viewBox="0 0 24 24" aria-hidden="true">${EI[n]}</svg>`:'';
 const CAT_TH={Z210:'เครื่องมือและอุปกรณ์ช่าง',Z900:'ทรัพย์สินมูลค่าต่ำ/เครื่องมือย่อย',Z160:'เครื่องใช้สำนักงานและอุปกรณ์ทั่วไป'};
-const CAT_DEF={...CAT_TH},EN_DEF=['ไม่ต้องใช้พลังงาน','ไฟฟ้า','แบตเตอรี่','น้ำมันเชื้อเพลิง','ก๊าซ / แก๊สเชื้อเพลิง'],UN_DEF=['เครื่อง','ตัว','ชุด','ถัง','คัน','หลัง'];
+const CAT_DEF={...CAT_TH},EN_DEF=['ไม่ต้องใช้พลังงาน','ไฟฟ้า','แบตเตอรี่','น้ำมันเชื้อเพลิง','ก๊าซ / แก๊สเชื้อเพลิง'],UN_DEF=['เครื่อง','ตัว','อัน','ชุด','เส้น','ถัง','คัน','หลัง'];
 /* หน่วยนับ: เดาจากชื่ออุปกรณ์ (ใช้เติมค่าเริ่มต้น แก้ได้ภายหลัง) */
-const UN_RULES=[['ชุด',/^ชุด|ชุดเครื่องมือ|ชุดเชื่อม|ชุด ?\d+ ?ดอก|Socket set|ชุดสาย|ชุดบาน|\/ชุด|เหล็กส่ง|\+อุปกรณ์|พร้อมอุปกรณ์|โครงสร้างบูธ|นั่งร้าน/i],['คัน',/รถเข็น|รถยก/],['หลัง',/เต็นท์/],['ถัง',/ถังดับเพลิง|ถังแก๊ส|ท่อบรรจุก๊าซ/],['เครื่อง',/^เครื่อง/],['ตัว',/บันได|โต๊ะ|มอเตอร์|ปั๊มลม|ปั้มลม|พัดลม|ค้อน|HAMMER|คีม|กรรไกร|ฉาก|ระดับน้ำ|ประแจ|ปากกาจับ|ชแลง|หน้ากาก|เกจ์|มือจับ|ไม้บรรทัด|กบไส|โฮนซอร์|เวอร์เนียร์|Vernier|ปากกาตัด|กาพ่น|ปืน|ท่อลม|รอก|สายวัด|สายไฟ|สปอร์ตไลท์|โคมไฟ|เตาแก๊ส/i]];
+const UN_RULES=[['ชุด',/^ชุด|ชุดเครื่องมือ|ชุดเชื่อม|ชุด ?\d+ ?ดอก|Socket set|ชุดสาย|ชุดบาน|\/ชุด|เหล็กส่ง|\+อุปกรณ์|พร้อมอุปกรณ์|โครงสร้างบูธ|นั่งร้าน/i],['คัน',/รถเข็น|รถยก/],['หลัง',/เต็นท์/],['ถัง',/ถังดับเพลิง|ถังแก๊ส|ท่อบรรจุก๊าซ/],['เครื่อง',/^เครื่อง|กบไส.*(makita|power)|ปั๊มลม|ปั้มลม|ปั๊มสูบ/i],['เส้น',/ท่อลม|สายไฟ|ปลั๊กพ่วง/],['อัน',/บันได|ค้อน|HAMMER|คีม|กรรไกร|ฉาก|ระดับน้ำ|ประแจ|ปากกาจับ|ชแลง|หน้ากาก|มือจับ|ไม้บรรทัด|ปากกาตัด|สายวัด|เวอร์เนียร์|Vernier|เกจ์|โฮนซอร์|กาพ่น|กบไส|สิ่ว/i],['ตัว',/โต๊ะ|มอเตอร์|พัดลม|ปืน|รอก|สปอร์ตไลท์|โคมไฟ|เตาแก๊ส/i]];
 const guessUnit=n=>{n=String(n||'');const r=UN_RULES.find(([,re])=>re.test(n));return r?r[0]:'เครื่อง'};
 const uL=i=>(i&&i.unit)||'ชิ้น';
 let MASTER={depts:[],staffs:[],cats:{...CAT_DEF},energy:[...EN_DEF],units:[...UN_DEF]},MS_META=null;
@@ -92,7 +92,7 @@ async function loadOld(){const {FS,db}=fb;const b=$('#loadOld');b.disabled=true;
  try{const snap=await FS.getDocs(FS.query(FS.collection(db,'loans'),FS.where('date','<',addDays(today(),-RECENT_DAYS))));LSET.old={};snap.forEach(d=>{LSET.old[d.id]=d.data()});oldLoaded=true;applyLoans();renderReport();toast('โหลดใบยืมเก่าแล้ว '+snap.size+' ใบ')}
  catch(e){toast('โหลดไม่สำเร็จ: '+(e.code||e.message))}b.disabled=false;b.textContent='โหลดใบยืมเก่ากว่า '+RECENT_DAYS+' วัน'}
 function listen(){
- const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+2){gate(false);psStart()}};LSET={open:{},recent:{},old:{}};
+ const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+2){gate(false);psStart();seenSync()}};LSET={open:{},recent:{},old:{}};
  const sorter={items:(a,b)=>(+a.no||0)-(+b.no||0),loans:(a,b)=>(a.date+a.no).localeCompare(b.date+b.no),dmg:(a,b)=>(a.date||'').localeCompare(b.date||'')};
  const since=addDays(today(),-RECENT_DAYS);
  [['open',FS.query(FS.collection(db,'loans'),FS.where('ret','==',null))],['recent',FS.query(FS.collection(db,'loans'),FS.where('date','>=',since))]].forEach(([k,q])=>{let first=true;unsubs.push(FS.onSnapshot(q,snap=>{LSET[k]={};snap.forEach(d=>{LSET[k][d.id]=d.data()});applyLoans();if(first){first=false;seen()}},denied))});
@@ -262,7 +262,7 @@ async function restoreGo(btn){const o=pendingRestore;if(!o)return;if(!btn.datase
  catch(e){toast('กู้คืนไม่สำเร็จ: '+(e.code==='permission-denied'?'ต้องเป็นผู้ดูแลระบบ':e.message))}
  btn.disabled=false;delete btn.dataset.sure;btn.textContent='กู้คืนข้อมูลจากไฟล์นี้'}
 async function loadAudit(){if(mode!=='fb'){toast('มีเฉพาะเมื่อเชื่อม Firebase');return}const {FS,db}=fb;try{const s=await FS.getDocs(FS.query(FS.collection(db,'audit'),FS.orderBy('at','desc'),FS.limit(100)));const rows=[];s.forEach(d=>rows.push(d.data()));
- $('#auList').innerHTML=rows.map(r=>`<tr><td class="mono" style="white-space:nowrap">${esc(toBE(String(r.at).slice(0,10)))} ${esc(String(r.at).slice(11,16))}</td><td class="mono">${esc(r.by)}</td><td>${esc(r.msg)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">ยังไม่มีประวัติ</td></tr>'}
+ $('#auList').innerHTML=rows.map(r=>`<tr><td class="mono" style="white-space:nowrap">${esc(thDT(r.at))}</td><td class="mono">${esc(r.by)}</td><td>${esc(r.msg)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">ยังไม่มีประวัติ</td></tr>'}
  catch(e){toast('โหลดประวัติไม่สำเร็จ: '+(e.code==='permission-denied'?'ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน':e.message))}}
 /* ---------- import Excel ---------- */
 const isoAny=v=>{if(v==null||v==='')return'';if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}const s=String(v).trim().replace(/\.$/,'');let m=s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})$/);if(m){let y=+m[1];if(y>2400)y-=543;return y+'-'+pad(+m[2])+'-'+pad(+m[3])}m=s.match(/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{4})$/);if(m){let y=+m[3];if(y>2400)y-=543;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}return s};
@@ -412,7 +412,11 @@ function renderReport(){
 let rpLoading=false;
 const SEENK=k=>'eqpt_seen_'+k+'_'+((typeof me==='function'&&me())||'demo');
 function seenGet(k){try{return new Set(JSON.parse(localStorage.getItem(SEENK(k))||'[]'))}catch(e){return new Set()}}
-function seenAdd(k,ids){if(!ids.length)return;const s=seenGet(k);let ch=false;ids.forEach(i=>{if(!s.has(i)){s.add(i);ch=true}});if(ch)try{localStorage.setItem(SEENK(k),JSON.stringify([...s].slice(-800)))}catch(e){}}
+function seenAdd(k,ids){if(!ids.length)return;const s=seenGet(k);let ch=false;ids.forEach(i=>{if(!s.has(i)){s.add(i);ch=true}});if(ch){try{localStorage.setItem(SEENK(k),JSON.stringify([...s].slice(-800)))}catch(e){}seenPush()}}
+/* ป้าย "ใหม่": จำข้ามเครื่องผ่าน Firestore seen/{email} */
+let seenT=null,seenOn=false;
+function seenPush(){if(mode!=='fb'||!user)return;clearTimeout(seenT);seenT=setTimeout(()=>{try{const {FS,db}=fb;FS.setDoc(FS.doc(db,'seen',me()),{dmg:[...seenGet('dmg')].slice(-500),rq:[...seenGet('rq')].slice(-500),at:new Date().toISOString()}).catch(()=>{})}catch(e){}},1200)}
+function seenSync(){if(seenOn||mode!=='fb'||!user)return;seenOn=true;try{const {FS,db}=fb;FS.onSnapshot(FS.doc(db,'seen',me()),snap=>{const d=snap.exists()?snap.data():{};let ch=false;for(const k of ['dmg','rq']){const s=seenGet(k),n=s.size;(Array.isArray(d[k])?d[k]:[]).forEach(i=>s.add(i));if(s.size!==n){ch=true;try{localStorage.setItem(SEENK(k),JSON.stringify([...s].slice(-800)))}catch(e){}}}if(ch){try{renderDamaged()}catch(e){}try{renderReqs()}catch(e){}}if(!seenSync.first){seenSync.first=1;seenPush()}},()=>{})}catch(e){}}
 const FRESH={dmg:new Set(),rq:new Set()};
 function badge(k,ids,viewing){const s=seenGet(k);if(viewing){ids.forEach(i=>{if(!s.has(i))FRESH[k].add(i)});seenAdd(k,ids);return 0}return ids.filter(i=>!s.has(i)).length}
 function renderDamaged(){
@@ -700,7 +704,7 @@ $('#gIn').addEventListener('click',async()=>{const {AU,auth}=fb;const p=new AU.G
 const signOutFn=async()=>{if(!fb)return;try{await fb.AU.signOut(fb.auth)}catch(e){}try{await fb.FS.terminate(fb.db);await fb.FS.clearIndexedDbPersistence(fb.db)}catch(e){}try{localStorage.removeItem(LSK)}catch(e){}location.reload()};$('#gOut').addEventListener('click',signOutFn);$('#signOut').addEventListener('click',signOutFn);
 $('#xlsx').addEventListener('change',e=>{const f=e.target.files[0];if(f)importXlsx(f);e.target.value=''});
 $('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('รูปแบบอีเมลไม่ถูกต้อง');return}
- if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked,nm=$('#accName').value.trim();$('#accEmail').value='';$('#accName').value='';setRole(em,r,`เพิ่ม ${nm?nm+' ('+em+')':em} เป็น${ROLE_TH[r]}`,nm).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});
+ if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked,nm=$('#accName').value.trim();$('#accEmail').value='';$('#accName').value='';setRole(em,r,`เพิ่ม ${nm?nm+' ('+em+')':em} เป็น${ROLE_TH[r]}`,nm).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em,name:nm});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-accrole]');if(!t)return;const em=t.dataset.accrole;
  if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
 function myName(){if(mode!=='fb')return 'ผู้ใช้ทดลอง (โหมดสาธิต)';return (NAMES[me()]||'').trim()||(user&&user.displayName)||me()}
@@ -730,7 +734,7 @@ $('#auBtn').addEventListener('click',loadAudit);$('#mqBtn').addEventListener('cl
 $('#rqList').addEventListener('click',async ev=>{const ok=ev.target.closest('[data-rqok]'),no=ev.target.closest('[data-rqno]');
  if(ok){const em=ok.dataset.rqok,sel=document.querySelector(`[data-rqrole="${CSS.escape(em)}"]`),r=sel?sel.value:'manager';ok.disabled=true;
   const done=await setRole(em,r,`อนุมัติคำขอ ${em} เป็น${ROLE_TH[r]}`,(REQS[em]&&REQS[em].name)||'');if(!done){ok.disabled=false;return}await rqDel(em);
-  if(CFG.mailUrl&&$('#accMail')&&$('#accMail').checked){const res=await mail('welcome',{email:em});toast(res.ok?'อนุมัติแล้ว และส่งอีเมลแจ้ง '+em:'อนุมัติแล้ว แต่ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)}}
+  if(CFG.mailUrl&&$('#accMail')&&$('#accMail').checked){const res=await mail('welcome',{email:em,name:(NAMES[em]||'')});toast(res.ok?'อนุมัติแล้ว และส่งอีเมลแจ้ง '+em:'อนุมัติแล้ว แต่ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)}}
  if(no){const em=no.dataset.rqno;if(!confirm('ปฏิเสธคำขอของ '+em+' ?\nถ้าเขาล็อกอินเข้ามาอีก คำขอจะขึ้นใหม่'))return;if(await rqDel(em)){audit('ปฏิเสธคำขอเข้าใช้งาน '+em);toast('ปฏิเสธคำขอ '+em+' แล้ว')}}});
 boot();
 

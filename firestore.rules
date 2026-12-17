@@ -51,6 +51,13 @@ service cloud.firestore {
         || (id == 'backup' && isAdmin() && request.resource.data.keys().hasOnly(['at', 'by', 'counts']) && request.resource.data.by == email());
     }
     // Master Data (หน่วยงาน เจ้าหน้าที่ หมวด ประเภทพลังงาน): ทุกคนอ่านได้ · เจ้าหน้าที่ส่วนคลังสินค้า/ผู้ดูแลแก้ไข
+    // ป้าย "ใหม่" ที่เปิดดูแล้ว — ผู้ใช้แต่ละคนอ่าน/เขียนได้เฉพาะของตัวเอง
+    match /seen/{em} {
+      allow read: if isReader() && em == email();
+      allow write: if isReader() && em == email() && request.resource.data.keys().hasOnly(['dmg', 'rq', 'at'])
+        && request.resource.data.dmg is list && request.resource.data.dmg.size() <= 500
+        && request.resource.data.rq is list && request.resource.data.rq.size() <= 500;
+    }
     match /master/{id} { allow read: if isReader(); allow write: if isAdmin() || (isStaff() && stamped()); }
     // สถานะออนไลน์ (heartbeat ทุก 1 นาที) และประวัติการเข้าสู่ระบบ — ผู้ดูแลระบบอ่านได้เท่านั้น ผู้ใช้เขียนได้เฉพาะของตัวเอง
     match /presence/{id} {

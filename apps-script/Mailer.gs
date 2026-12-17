@@ -14,7 +14,10 @@ const CFG = {
   apiKey: 'ใส่ Mailer key ที่นี่',           // API key แยกสำหรับ mailer (จำกัดเฉพาะ Identity Toolkit API) — อย่า commit ค่าจริง
   owners: ['piyawat.tkd@gmail.com'],          // ผู้ดูแลหลัก (ตรงกับ firestore.rules)
   sender: 'dad.imboq.eqip@gmail.com',           // บัญชีที่ติดตั้งสคริปต์นี้ (ใช้แสดงผลเท่านั้น)
-  notifyTo: ['piyawat.tkd@gmail.com']         // ผู้รับแจ้งเมื่อมีคนขอเข้าใช้งาน
+  notifyTo: ['piyawat.tkd@gmail.com'],        // ผู้รับแจ้งเมื่อมีคนขอเข้าใช้งาน
+  fromName: 'ระบบยืม-คืนอุปกรณ์ DAD',          // ชื่อผู้ส่งที่ผู้รับเห็น (ชื่อคนอ่านเข้าใจ ลดโอกาสเข้า Spam)
+  replyTo: 'piyawat.tkd@gmail.com',           // ตอบกลับถึงผู้ดูแลตัวจริง
+  org: 'บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด · ฝ่ายบริหารอสังหาริมทรัพย์ · ส่วนบริหารคลังสินค้า'
 };
 const ROLE_TH = { manager: 'ผู้จัดการ', staff: 'เจ้าหน้าที่ส่วนคลังสินค้า', admin: 'ผู้ดูแลระบบ' };
 
@@ -64,10 +67,10 @@ function welcome_(caller, req) {
   const to = String(req.email || '').toLowerCase().trim();
   const target = roleOf_(to, caller.token);              // ต้องมีในรายชื่อจริง กันส่งมั่ว
   if (!target) throw new Error('อีเมลนี้ยังไม่อยู่ในรายชื่อผู้ใช้');
-  const subject = '[' + CFG.systemName + '] คุณได้รับสิทธิ์ใช้งานระบบยืม-คืนอุปกรณ์';
+  const subject = 'สิทธิ์ใช้งานระบบยืม-คืนอุปกรณ์ของคุณพร้อมแล้ว';
   const html =
     box_('ยินดีต้อนรับสู่ระบบยืม-คืนอุปกรณ์',
-      '<p>เรียน ผู้ใช้งาน</p>' +
+      '<p>เรียน ' + esc_(String(req.name || '').slice(0, 80) || 'ผู้ใช้งาน') + '</p>' +
       '<p>บัญชี <b>' + esc_(to) + '</b> ได้รับสิทธิ์ใช้งานระบบยืม-คืนอุปกรณ์ บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด ในบทบาท <b>' + esc_(ROLE_TH[target] || target) + '</b></p>' +
       '<p>วิธีเข้าใช้งาน: เปิดลิงก์ด้านล่าง กด <b>เข้าสู่ระบบด้วย Google</b> แล้วเลือกบัญชี ' + esc_(to) + '</p>' +
       button_(CFG.appUrl, 'เปิดระบบยืม-คืนอุปกรณ์') +
@@ -88,12 +91,12 @@ function request_(caller) {
   props.setProperty(ck, String(n + 1));
   props.setProperty(key, '1');
   const when = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/') + (Number(Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy')) + 543) + Utilities.formatDate(new Date(), 'Asia/Bangkok', ' HH:mm');
-  const subject = '[' + CFG.systemName + '] มีผู้ขอเข้าใช้งานระบบ: ' + caller.email;
+  const subject = 'มีผู้ขอสิทธิ์เข้าใช้ระบบยืม-คืนอุปกรณ์ (' + when + ' น.)';
   const html =
     box_('มีผู้พยายามเข้าใช้งานระบบ',
       '<p>บัญชี <b>' + esc_(caller.email) + '</b>' + (caller.name ? ' (' + esc_(caller.name) + ')' : '') + ' ล็อกอินเข้าระบบยืม-คืนอุปกรณ์เมื่อ ' + when + ' น. แต่ยังไม่อยู่ในรายชื่อผู้มีสิทธิ์</p>' +
-      '<p>หากต้องการให้สิทธิ์ ให้เปิดแท็บ <b>System Admin</b> แล้วเพิ่มอีเมลนี้ในส่วน "ผู้มีสิทธิ์ใช้งาน"</p>' +
-      button_(CFG.appUrl + '#design', 'เปิดหน้าจัดการผู้ใช้'));
+      '<p>หากต้องการให้สิทธิ์ ให้เปิดเมนู <b>ตั้งค่า › System Admin › จัดการผู้ใช้</b> แล้วอนุมัติคำขอ</p>' +
+      button_(CFG.appUrl + '#users', 'เปิดหน้าจัดการผู้ใช้'));
   send_(CFG.notifyTo.join(','), subject, html);
   return { ok: true, notified: true };
 }
@@ -125,8 +128,13 @@ function label_() {
   return GmailApp.getUserLabelByName(CFG.label) || GmailApp.createLabel(CFG.label);
 }
 function send_(to, subject, html) {
-  const text = html.replace(/<br>/g, '\n').replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
-  const draft = GmailApp.createDraft(to, subject, text, { htmlBody: html, name: CFG.systemName });
+  html = html + footer_();
+  const text = html
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g, '$2: $1')
+    .replace(/<br>/g, '\n').replace(/<\/p>|<\/div>/g, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, '\n\n').trim();
+  const draft = GmailApp.createDraft(to, subject, text, { htmlBody: html, name: CFG.fromName, replyTo: CFG.replyTo });
   const msg = draft.send();
   msg.getThread().addLabel(label_());
   const props = PropertiesService.getScriptProperties();
@@ -138,6 +146,11 @@ function box_(title, body) {
   return '<div style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #d5dde8;border-top:4px solid #f2b705;border-radius:8px;overflow:hidden">' +
     '<div style="background:#0b1220;color:#fff;padding:14px 20px"><div style="font:12px monospace;color:#f2b705">' + CFG.systemName + '</div><div style="font-size:18px;font-weight:bold">' + title + '</div></div>' +
     '<div style="padding:18px 20px;color:#0b1220;font-size:15px;line-height:1.6">' + body + '</div></div>';
+}
+function footer_() {
+  return '<div style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:10px auto 0;color:#5a6878;font-size:12px;line-height:1.6">' +
+    'อีเมลนี้ส่งอัตโนมัติจากระบบยืม-คืนอุปกรณ์ ' + esc_(CFG.org) + '<br>' +
+    'คุณได้รับอีเมลนี้เพราะบัญชีของคุณเกี่ยวข้องกับสิทธิ์การใช้งานระบบ · สอบถามหรือแจ้งปัญหา ตอบกลับอีเมลนี้ได้ที่ ' + esc_(CFG.replyTo) + '</div>';
 }
 function button_(href, text) {
   return '<p style="margin:18px 0"><a href="' + href + '" style="background:#f2b705;color:#0b1220;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:6px;display:inline-block">' + text + '</a></p>';
