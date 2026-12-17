@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=37">
+<link rel="stylesheet" href="assets/style.css?v=38">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -170,16 +170,12 @@
  </div>
 </section>
 
-<section class="v" id="v-design">
- <div class="bk-warn" id="bkWarn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg><span id="bkWarnTxt"></span><button class="btn r s" id="bkWarnGo" type="button">สำรองข้อมูลตอนนี้</button></div>
- <div class="panel" id="fbPanel" style="margin-bottom:28px">
-  <div class="sec-h"><h2>ฐานข้อมูลและผู้ใช้งาน</h2><span class="muted" id="fbState"></span></div>
-  <h3 style="font-size:17px;margin:4px 0">นำเข้าอุปกรณ์จาก Excel</h3>
-  <p class="hint" style="margin:0 0 8px">ใช้ไฟล์รูปแบบเดียวกับ Import_Equipment (แถวแรกเป็นหัวคอลัมน์: รหัส · หมวดทรัพย์สิน · เลขที่ทรัพย์สิน · ชื่อทรัพย์สิน/รุ่น · ประเภทพลังงาน · จำนวน · สถานะ · สภาพ · วันที่ได้มา) อุปกรณ์ที่เลขที่ทรัพย์สินซ้ำจะถูกอัปเดตข้อมูล แต่สถานะและสภาพในระบบไม่เปลี่ยน</p>
-  <input type="file" id="xlsx" accept=".xlsx,.xls,.csv"> <span class="muted" id="xMsg"></span>
-  <div id="accBox" hidden>
+<section class="v" id="v-users">
+ <div class="sec-h"><div><a href="#design" class="back-l">← กลับหน้า System Admin</a><h2 style="margin-top:4px">บริหารจัดการผู้มีสิทธิ์ใช้งาน</h2></div></div>
+ <div class="panel">
+  <div id="accBox">
    <div id="psSec" class="ps">
-    <h3 style="font-size:17px;margin:20px 0 6px">สถานะผู้ใช้งาน <span class="ps-live"><i></i>Realtime</span></h3>
+    <h3 style="font-size:17px;margin:0 0 6px">สถานะผู้ใช้งาน <span class="ps-live"><i></i>Realtime</span></h3>
     <div class="ps-sum" id="psSum"></div>
     <div class="ps-list" id="psList"><p class="muted" style="margin:0">กำลังโหลด…</p></div>
     <details class="ps-log"><summary>ประวัติการเข้าสู่ระบบ <span class="muted" id="lgNum"></span></summary><div id="lgList"></div></details>
@@ -205,6 +201,22 @@
    <p class="rl-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>สิทธิ์ทั้งหมดตรวจสอบที่ฐานข้อมูล — แม้ผู้ใช้พยายามแก้ไขด้วยวิธีอื่นก็ทำไม่ได้</p>
    <p class="muted" id="myRole" style="font-size:13.5px;margin:6px 0 0"></p>
   </div>
+ </div>
+</section>
+
+<section class="v" id="v-design">
+ <div class="bk-warn" id="bkWarn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg><span id="bkWarnTxt"></span><button class="btn r s" id="bkWarnGo" type="button">สำรองข้อมูลตอนนี้</button></div>
+ <div class="panel" id="fbPanel" style="margin-bottom:28px">
+  <div class="sec-h"><h2>ฐานข้อมูลและผู้ใช้งาน</h2><span class="muted" id="fbState"></span></div>
+  <h3 style="font-size:17px;margin:4px 0">นำเข้าอุปกรณ์จาก Excel</h3>
+  <p class="hint" style="margin:0 0 8px">ใช้ไฟล์รูปแบบเดียวกับ Import_Equipment (แถวแรกเป็นหัวคอลัมน์: รหัส · หมวดทรัพย์สิน · เลขที่ทรัพย์สิน · ชื่อทรัพย์สิน/รุ่น · ประเภทพลังงาน · จำนวน · สถานะ · สภาพ · วันที่ได้มา) อุปกรณ์ที่เลขที่ทรัพย์สินซ้ำจะถูกอัปเดตข้อมูล แต่สถานะและสภาพในระบบไม่เปลี่ยน</p>
+  <input type="file" id="xlsx" accept=".xlsx,.xls,.csv"> <span class="muted" id="xMsg"></span>
+  <a href="#users" class="adm-btn" id="usrBtn" hidden>
+   <span class="ab-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg></span>
+   <span class="ab-t"><b>บริหารจัดการผู้มีสิทธิ์ใช้งาน</b><small id="usrStat">สถานะผู้ใช้งาน · คำขอเข้าใช้งาน · เพิ่ม/แก้ไขผู้ใช้และบทบาท</small></span>
+   <span class="cnt" id="usrCnt"></span>
+   <svg class="ab-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </a>
   <div id="mqSec">
   <h3 style="font-size:17px;margin:22px 0 6px">อีเมลแจ้งเตือน</h3>
   <p class="hint" style="margin:0 0 8px">โควตาส่งอีเมลของบัญชีส่งเมล (Gmail ฟรี ส่งได้ 100 ฉบับ/วัน รีเซ็ตเมื่อครบ 24 ชั่วโมงนับจากเมลแรก) · เมลแจ้ง "มีผู้ขอเข้าใช้" จำกัด 20 ฉบับ/วัน</p>
@@ -263,6 +275,6 @@
 
 
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=41"></script>
+<script src="assets/app.js?v=42"></script>
 </body>
 </html>

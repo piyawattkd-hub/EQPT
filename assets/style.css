@@ -475,3 +475,14 @@ header .wrap::before{display:none}
 .ps-t tr.ps-off td,.ps-t tr.ps-none td{opacity:.75}
 .ps-log{margin:10px 0 4px}.ps-log summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:6px 0}
 .acc .pd-dot{margin-right:2px}
+/* admin hub button */
+.adm-btn{display:flex;align-items:center;gap:16px;margin:22px 0 6px;padding:16px 18px;border-radius:12px;border:1px solid var(--ln);border-left:5px solid var(--sl);background:linear-gradient(90deg,color-mix(in srgb,var(--sl) 8%,var(--pn)),var(--pn));color:var(--ink);text-decoration:none;box-shadow:var(--sh);transition:transform .15s,box-shadow .15s,border-color .15s}
+.adm-btn[hidden]{display:none}
+.adm-btn:hover{transform:translateY(-2px);box-shadow:var(--sh2);border-color:var(--sl)}
+.ab-ic{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:color-mix(in srgb,var(--sl) 14%,transparent)}
+.ab-ic svg{width:26px;height:26px;fill:none;stroke:var(--sl);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ab-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ab-t b{font-size:17px}.ab-t small{font-size:13px;color:var(--mut)}
+.ab-go{flex:none;width:22px;height:22px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.adm-btn:hover .ab-go{transform:translateX(3px);stroke:var(--sl)}
+.adm-btn .cnt:empty{display:none}
+.back-l{font-size:13.5px;color:var(--sl);text-decoration:none}.back-l:hover{text-decoration:underline}
