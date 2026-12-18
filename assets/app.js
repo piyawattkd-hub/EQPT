@@ -766,13 +766,13 @@ $('#fRoom').addEventListener('submit',async e=>{
     tx.set(mref,{seq},{merge:true});tx.set(FS.doc(db,'bookings',bid),b);if(l)tx.set(FS.doc(db,'loans',lid),l)});
    if(l){LSET.open[lid]=l;applyLoans()}S.bookings=[...(S.bookings||[]).filter(x=>x.id!==b.id),b].sort(bookSort);
    audit('จองห้อง '+b.no+(l?' + ใบยืม '+l.no:''),['bookings/'+bid].concat(l?['loans/'+lid]:[]));
-   $('#fRoom').reset();toast('บันทึกการจอง '+b.no+' แล้ว'+(l?' · ออกใบยืม '+l.no:''));RC.sel=b.d1;RC.y=+b.d1.slice(0,4);RC.m=+b.d1.slice(5,7);openBook(b.id)}
+   $('#fRoom').reset();toast('บันทึกการจอง '+b.no+' แล้ว'+(l?' · ออกใบยืม '+l.no:''));RC.sel=b.d1;RC.y=+b.d1.slice(0,4);RC.m=+b.d1.slice(5,7);location.hash='#overview';scrollTo(0,0)}
   catch(er){console.error(er);err('บันทึกไม่สำเร็จ: '+(er.code==='permission-denied'?'ไม่มีสิทธิ์':er.message))}
   sb.disabled=false;return}
  S.seq['RM'+y]=(S.seq['RM'+y]||0)+1;const bid=uid(),bno='RM-'+String(S.seq['RM'+y]).padStart(3,'0')+'/'+y;let lid='',lno='';
  if(lines.length){S.seq[y]=(S.seq[y]||0)+1;lid=uid();lno=String(S.seq[y]).padStart(3,'0')+'/'+y;S.loans.push(mkLoan(lid,lno,bid,bno))}
  const b={id:bid,no:bno,...f,loan:lid,loanNo:lno,cancel:null,done:null,createdBy:'demo',createdAt:at};S.bookings=[...(S.bookings||[]),b];
- $('#fRoom').reset();RC.sel=b.d1;RC.y=+b.d1.slice(0,4);RC.m=+b.d1.slice(5,7);save('บันทึกการจอง '+bno+' แล้ว'+(lno?' · ออกใบยืม '+lno:''));openBook(bid);
+ $('#fRoom').reset();RC.sel=b.d1;RC.y=+b.d1.slice(0,4);RC.m=+b.d1.slice(5,7);save('บันทึกการจอง '+bno+' แล้ว'+(lno?' · ออกใบยืม '+lno:''));location.hash='#overview';scrollTo(0,0);
 });
 document.addEventListener('click',e=>{const a=e.target.closest('[data-rb-date]');if(a){const d=a.dataset.rbDate;setTimeout(()=>resetRoom(d),0)}});
 
