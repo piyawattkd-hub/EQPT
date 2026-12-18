@@ -11,12 +11,12 @@ const thLong=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return ne
 const be=s=>Number(s.slice(0,4))+543;
 const uid=()=>Math.random().toString(36).slice(2,9);
 
-const CFG=window.EQPT_CONFIG||{},LSK='eqpt-state-v1',FB=CFG.firebase&&CFG.firebase.apiKey?CFG.firebase:null,COLS=['items','loans','dmg'];
+const CFG=window.EQPT_CONFIG||{},LSK='eqpt-state-v1',FB=CFG.firebase&&CFG.firebase.apiKey?CFG.firebase:null,COLS=['items','loans','dmg','bookings'];
 const OWN=(CFG.owners||[]).map(x=>String(x).toLowerCase());
 let MYROLE='',ROLES={},NAMES={},rolesOk=false,rolesDenied=false,migrated=false;
-let mode=FB?'fb':'local',fb=null,user=null,ACC={emails:[],admins:[]},last={items:{},loans:{},dmg:{}},lastMeta='',unsubs=[];
-let S={sample:false,updated:0,version:0,seq:{},items:[],loans:[],dmg:[]};
-function normalize(){if(S.master)applyMaster(S.master);S.items=S.items||[];S.loans=S.loans||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
+let mode=FB?'fb':'local',fb=null,user=null,ACC={emails:[],admins:[]},last={items:{},loans:{},dmg:{},bookings:{}},lastMeta='',unsubs=[];
+let S={sample:false,updated:0,version:0,seq:{},items:[],loans:[],dmg:[],bookings:[]};
+function normalize(){if(S.master)applyMaster(S.master);S.items=S.items||[];S.loans=S.loans||[];S.bookings=S.bookings||[];S.seq=S.seq||{};if(!S.dmg){S.dmg=[];S.loans.forEach(l=>l.ret&&l.lines.forEach(x=>{if(x.cond==='dmg'||x.cond==='lost')S.dmg.push({id:uid(),item:x.item,loan:l.id,type:x.cond==='dmg'?'ชำรุด':'สูญหาย',detail:x.detail||l.ret.note||'',date:l.ret.date,by:l.ret.staff,status:'รอตัดจำหน่าย'})}))}}
 normalize();
 
 const IX=()=>{const m={};S.items.forEach(i=>m[i.id]=i);return m};let IM=IX();
@@ -29,13 +29,13 @@ const itemState=i=>out(i.id)?'ถูกยืม':i.status!=='พร้อมใ
 const EI={'ไฟฟ้า':'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','แบตเตอรี่':'<rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21 10.5v3M7 10v4M10.5 10v4"/>','น้ำมันเชื้อเพลิง':'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>','ก๊าซ / แก๊สเชื้อเพลิง':'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 10 6 12.5 6 15a6 6 0 0 0 6 6z"/>','ไม่ต้องใช้พลังงาน':'<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3.5 16.5a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>'};
 const ico=n=>EI[n]?`<svg class="ei" viewBox="0 0 24 24" aria-hidden="true">${EI[n]}</svg>`:'';
 const CAT_TH={Z210:'เครื่องมือและอุปกรณ์ช่าง',Z900:'ทรัพย์สินมูลค่าต่ำ/เครื่องมือย่อย',Z160:'เครื่องใช้สำนักงานและอุปกรณ์ทั่วไป'};
-const CAT_DEF={...CAT_TH},EN_DEF=['ไม่ต้องใช้พลังงาน','ไฟฟ้า','แบตเตอรี่','น้ำมันเชื้อเพลิง','ก๊าซ / แก๊สเชื้อเพลิง'],UN_DEF=['เครื่อง','ตัว','อัน','ชุด','เส้น','ถัง','คัน','หลัง'];
+const CAT_DEF={...CAT_TH},EN_DEF=['ไม่ต้องใช้พลังงาน','ไฟฟ้า','แบตเตอรี่','น้ำมันเชื้อเพลิง','ก๊าซ / แก๊สเชื้อเพลิง'],UN_DEF=['เครื่อง','ตัว','อัน','ชุด','เส้น','ถัง','คัน','หลัง'],RM_DEF=[{id:'ws1',name:'ห้อง Workshop',loc:'',cap:0}];
 /* หน่วยนับ: เดาจากชื่ออุปกรณ์ (ใช้เติมค่าเริ่มต้น แก้ได้ภายหลัง) */
 const UN_RULES=[['ชุด',/^ชุด|ชุดเครื่องมือ|ชุดเชื่อม|ชุด ?\d+ ?ดอก|Socket set|ชุดสาย|ชุดบาน|\/ชุด|เหล็กส่ง|\+อุปกรณ์|พร้อมอุปกรณ์|โครงสร้างบูธ|นั่งร้าน/i],['คัน',/รถเข็น|รถยก/],['หลัง',/เต็นท์/],['ถัง',/ถังดับเพลิง|ถังแก๊ส|ท่อบรรจุก๊าซ/],['เครื่อง',/^เครื่อง|กบไส.*(makita|power)|ปั๊มลม|ปั้มลม|ปั๊มสูบ/i],['เส้น',/ท่อลม|สายไฟ|ปลั๊กพ่วง/],['อัน',/บันได|ค้อน|HAMMER|คีม|กรรไกร|ฉาก|ระดับน้ำ|ประแจ|ปากกาจับ|ชแลง|หน้ากาก|มือจับ|ไม้บรรทัด|ปากกาตัด|สายวัด|เวอร์เนียร์|Vernier|เกจ์|โฮนซอร์|กาพ่น|กบไส|สิ่ว/i],['ตัว',/โต๊ะ|มอเตอร์|พัดลม|ปืน|รอก|สปอร์ตไลท์|โคมไฟ|เตาแก๊ส/i]];
 const guessUnit=n=>{n=String(n||'');const r=UN_RULES.find(([,re])=>re.test(n));return r?r[0]:'เครื่อง'};
 const uL=i=>(i&&i.unit)||'ชิ้น';
-let MASTER={depts:[],staffs:[],cats:{...CAT_DEF},energy:[...EN_DEF],units:[...UN_DEF]},MS_META=null;
-function applyMaster(m){m=m||{};MASTER={depts:Array.isArray(m.depts)?m.depts:[],staffs:Array.isArray(m.staffs)?m.staffs:[],cats:m.cats&&typeof m.cats==='object'?m.cats:{...CAT_DEF},energy:Array.isArray(m.energy)&&m.energy.length?m.energy:[...EN_DEF],units:Array.isArray(m.units)&&m.units.length?m.units:[...UN_DEF]};MS_META=m.updatedBy?{by:m.updatedBy,at:m.updatedAt}:null;Object.keys(CAT_TH).forEach(k=>delete CAT_TH[k]);Object.assign(CAT_TH,MASTER.cats)}
+let MASTER={depts:[],staffs:[],cats:{...CAT_DEF},energy:[...EN_DEF],units:[...UN_DEF],rooms:RM_DEF.map(r=>({...r}))},MS_META=null;
+function applyMaster(m){m=m||{};MASTER={depts:Array.isArray(m.depts)?m.depts:[],staffs:Array.isArray(m.staffs)?m.staffs:[],cats:m.cats&&typeof m.cats==='object'?m.cats:{...CAT_DEF},energy:Array.isArray(m.energy)&&m.energy.length?m.energy:[...EN_DEF],units:Array.isArray(m.units)&&m.units.length?m.units:[...UN_DEF],rooms:Array.isArray(m.rooms)&&m.rooms.length?m.rooms:RM_DEF.map(r=>({...r}))};MS_META=m.updatedBy?{by:m.updatedBy,at:m.updatedAt}:null;Object.keys(CAT_TH).forEach(k=>delete CAT_TH[k]);Object.assign(CAT_TH,MASTER.cats)}
 const catL=c=>{const n=CAT_TH[String(c||'').trim().toUpperCase()];return n?`${c} · ${n}`:String(c||'')};
 const SP={'จำหน่ายแล้ว':'p-late','งดให้ยืม':'p-dmg','พร้อมให้ยืม':'p-done','ถูกยืม':'p-open','ชำรุด':'p-dmg','ส่งซ่อม':'p-dmg','สูญหาย':'p-late'};
 const status=l=>l.ret?(l.lines.some(x=>x.cond==='dmg'||x.cond==='lost')?'dmg':'done'):(l.due<today()?'late':'open');
@@ -64,7 +64,7 @@ function syncLabel(){applyRole();
 }
 function localLoad(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){return null}}
 function localSave(){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
-const emptyState=()=>({sample:false,updated:0,seq:{},items:[],loans:[],dmg:[]});
+const emptyState=()=>({sample:false,updated:0,seq:{},items:[],loans:[],dmg:[],bookings:[]});
 let rt=0;function refresh(){clearTimeout(rt);rt=setTimeout(()=>{IM=IX();render();syncLabel()},40)}
 const LDR_T0=Date.now();let ldrOff=false;
 function loader(show,msg){const l=$('#ldr');if(!l)return;if(msg)$('#ldrMsg').textContent=String(msg).replace(/[…\.]+$/,'');if(show){ldrOff=false;l.hidden=false;l.classList.remove('out');return}if(ldrOff)return;ldrOff=true;setTimeout(()=>{if(!ldrOff)return;l.classList.add('out');setTimeout(()=>{if(ldrOff)l.hidden=true},460)},Math.max(0,900-(Date.now()-LDR_T0)))}
@@ -93,10 +93,10 @@ async function loadOld(){const {FS,db}=fb;const b=$('#loadOld');b.disabled=true;
  catch(e){toast('โหลดไม่สำเร็จ: '+(e.code||e.message))}b.disabled=false;b.textContent='โหลดใบยืมเก่ากว่า '+RECENT_DAYS+' วัน'}
 function listen(){
  const {FS,db}=fb;let ok=0;const seen=()=>{if(++ok===COLS.length+2){gate(false);psStart();seenSync()}};LSET={open:{},recent:{},old:{}};
- const sorter={items:(a,b)=>(+a.no||0)-(+b.no||0),loans:(a,b)=>(a.date+a.no).localeCompare(b.date+b.no),dmg:(a,b)=>(a.date||'').localeCompare(b.date||'')};
+ const sorter={items:(a,b)=>(+a.no||0)-(+b.no||0),loans:(a,b)=>(a.date+a.no).localeCompare(b.date+b.no),dmg:(a,b)=>(a.date||'').localeCompare(b.date||''),bookings:(a,b)=>(a.d1+a.t1).localeCompare(b.d1+b.t1)};
  const since=addDays(today(),-RECENT_DAYS);
  [['open',FS.query(FS.collection(db,'loans'),FS.where('ret','==',null))],['recent',FS.query(FS.collection(db,'loans'),FS.where('date','>=',since))]].forEach(([k,q])=>{let first=true;unsubs.push(FS.onSnapshot(q,snap=>{LSET[k]={};snap.forEach(d=>{LSET[k][d.id]=d.data()});applyLoans();if(first){first=false;seen()}},denied))});
- ['items','dmg'].forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
+ ['items','dmg','bookings'].forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};NAMES={};s.forEach(d=>{const v=d.data();ROLES[d.id]=v.role||'manager';NAMES[d.id]=String(v.name||'')});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
@@ -167,7 +167,7 @@ function renderLogins(){const b=$('#lgList');if(!b)return;$('#lgNum').textConten
  b.innerHTML=LOGINS.length?'<table class="ps-t lg stack"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>อุปกรณ์</th></tr></thead><tbody>'+LOGINS.map(l=>`<tr><td data-l="เวลา" class="mono">${thDT(l.at)}</td><td data-l="ผู้ใช้"><b>${esc(NAMES[l.email]||l.name||'')}</b> <span class="mono muted" style="font-size:12.5px">${esc(l.email)}</span></td><td data-l="อุปกรณ์">${esc(l.device||'')}</td></tr>`).join('')+'</tbody></table>':'<p class="muted" style="margin:8px 0 0">ยังไม่มีประวัติ</p>'}
 setInterval(()=>{if(location.hash==='#users'||location.hash==='#design')renderPres()},15000);
 async function saveMaster(msg){if(!isStaff()){toast('เฉพาะเจ้าหน้าที่ส่วนคลังสินค้าหรือผู้ดูแลระบบ');return false}
- const d={depts:MASTER.depts,staffs:MASTER.staffs,cats:MASTER.cats,energy:MASTER.energy,units:MASTER.units};
+ const d={depts:MASTER.depts,staffs:MASTER.staffs,cats:MASTER.cats,energy:MASTER.energy,units:MASTER.units,rooms:MASTER.rooms};
  if(mode!=='fb'){S.master={...d,updatedBy:'demo',updatedAt:new Date().toISOString()};applyMaster(S.master);localSave();refresh();toast(msg);return true}
  try{const {FS,db}=fb;await FS.setDoc(FS.doc(db,'master','lists'),{...d,updatedBy:me(),updatedAt:new Date().toISOString()});audit(msg);toast(msg);return true}
  catch(e){toast('บันทึกไม่สำเร็จ: '+(e.code==='permission-denied'?'ไม่มีสิทธิ์':e.message));return false}}
@@ -243,8 +243,8 @@ function audit(msg,refs){if(mode!=='fb'||!user)return;const {FS,db}=fb;FS.addDoc
 /* ---------- backup / restore ---------- */
 async function backup(){const b=$('#bkBtn');b.disabled=true;b.textContent='กำลังรวบรวมข้อมูล…';
  try{let data;if(mode==='fb'){const {FS,db}=fb;const get=async c=>{const s=await FS.getDocs(FS.collection(db,c));const o={};s.forEach(d=>{o[d.id]=d.data()});return o};
-   data={items:await get('items'),loans:await get('loans'),dmg:await get('dmg'),meta:await get('meta'),roles:rolesOk?await get('roles'):{},master:await get('master').catch(()=>({})),audit:isAdm()?await get('audit').catch(()=>({})):{}}}
-  else data={items:Object.fromEntries(S.items.map(x=>[x.id,x])),loans:Object.fromEntries(S.loans.map(x=>[x.id,x])),dmg:Object.fromEntries((S.dmg||[]).map(x=>[x.id,x])),meta:{state:{seq:S.seq}},roles:{}};
+   data={items:await get('items'),loans:await get('loans'),dmg:await get('dmg'),bookings:await get('bookings').catch(()=>({})),meta:await get('meta'),roles:rolesOk?await get('roles'):{},master:await get('master').catch(()=>({})),audit:isAdm()?await get('audit').catch(()=>({})):{}}}
+  else data={items:Object.fromEntries(S.items.map(x=>[x.id,x])),loans:Object.fromEntries(S.loans.map(x=>[x.id,x])),dmg:Object.fromEntries((S.dmg||[]).map(x=>[x.id,x])),bookings:Object.fromEntries((S.bookings||[]).map(x=>[x.id,x])),meta:{state:{seq:S.seq}},roles:{}};
   const out={app:'EQPT',version:1,exportedAt:new Date().toISOString(),by:me()||'demo',counts:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,Object.keys(v).length])),data};
   saveFile('EQPT-backup_'+today()+'.json',JSON.stringify(out),'application/json');audit('สำรองข้อมูลทั้งหมด');if(mode==='fb'){const {FS,db}=fb;const c={items:out.counts.items||0,loans:out.counts.loans||0,dmg:out.counts.dmg||0,audit:out.counts.audit||0};FS.setDoc(FS.doc(db,'meta','backup'),{at:out.exportedAt,by:me(),counts:c}).catch(e=>console.warn('backup stamp',e))}
   $('#bkMsg').textContent=`สำรองแล้ว: อุปกรณ์ ${out.counts.items} · ใบยืม ${out.counts.loans} · ชำรุด ${out.counts.dmg}`+(out.counts.audit?` · ประวัติ ${out.counts.audit}`:'')}
@@ -255,9 +255,9 @@ async function restorePick(file){try{const o=JSON.parse(await file.text());if(o.
  catch(e){toast('อ่านไฟล์ไม่สำเร็จ: '+e.message)}}
 async function restoreGo(btn){const o=pendingRestore;if(!o)return;if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='ยืนยันกู้คืน? ข้อมูลที่มีเลขเดียวกันจะถูกแทนที่';return}
  btn.disabled=true;btn.textContent='กำลังกู้คืน…';
- try{if(mode==='fb'){const {FS,db}=fb,ops=[];['items','loans','dmg','meta','roles','master'].forEach(c=>Object.entries(o.data[c]||{}).forEach(([id,v])=>{if(!(c==='meta'&&id==='backup'))ops.push([c,id,v])}));
+ try{if(mode==='fb'){const {FS,db}=fb,ops=[];['items','loans','dmg','bookings','meta','roles','master'].forEach(c=>Object.entries(o.data[c]||{}).forEach(([id,v])=>{if(!(c==='meta'&&id==='backup'))ops.push([c,id,v])}));
    for(let i=0;i<ops.length;i+=400){const b=FS.writeBatch(db);ops.slice(i,i+400).forEach(([c,id,v])=>b.set(FS.doc(db,c,id),v));await b.commit()}audit('กู้คืนจากไฟล์สำรอง '+o.exportedAt)}
-  else{S.items=Object.values(o.data.items||{});S.loans=Object.values(o.data.loans||{});S.dmg=Object.values(o.data.dmg||{});S.seq=(o.data.meta&&o.data.meta.state&&o.data.meta.state.seq)||{};save('กู้คืนแล้ว')}
+  else{S.items=Object.values(o.data.items||{});S.loans=Object.values(o.data.loans||{});S.dmg=Object.values(o.data.dmg||{});S.bookings=Object.values(o.data.bookings||{});S.seq=(o.data.meta&&o.data.meta.state&&o.data.meta.state.seq)||{};save('กู้คืนแล้ว')}
   toast('กู้คืนข้อมูลเรียบร้อย');pendingRestore=null;$('#rsGo').hidden=true}
  catch(e){toast('กู้คืนไม่สำเร็จ: '+(e.code==='permission-denied'?'ต้องเป็นผู้ดูแลระบบ':e.message))}
  btn.disabled=false;delete btn.dataset.sure;btn.textContent='กู้คืนข้อมูลจากไฟล์นี้'}
@@ -323,9 +323,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&calT)closeCal()});
 addEventListener('resize',closeCal);
 
 /* ---------- views ---------- */
-const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design','users'];
+const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design','users','rcal','rbook','rlist'];
 function route(){
- let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';
+ let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&mode==='fb'&&!isStaff())v='rcal';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(v==='users'?'design':v)));if(typeof syncNav==='function')syncNav();
  if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
@@ -372,7 +372,7 @@ function render(){
  $('#depts').innerHTML=uniq(MASTER.depts.length?MASTER.depts:S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(MASTER.staffs.length?MASTER.staffs:S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));{const e=$('#i_energy');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.energy,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}{const e=$('#i_unit');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.units,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}renderMaster();$('#cats').innerHTML=[...new Set([...S.items.map(i=>i.cat),...Object.keys(CAT_TH)].filter(Boolean))].map(v=>`<option value="${esc(v)}">${esc(CAT_TH[v]||'')}</option>`).join('');
  // return
  $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${esc(l.id)}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
- renderRecords();renderItems();renderDamaged();renderReport();
+ renderRecords();renderItems();renderDamaged();renderReport();if(typeof renderRoomsAll==='function')renderRoomsAll();
 }
 
 /* ---------- report ---------- */
@@ -466,7 +466,7 @@ function renderItems(){
 /* ---------- borrow ---------- */
 let OPTS='';
 function bsText(id){const i=IM[id];return i?`${i.asset} · ${i.name}`:''}
-function syncBs(){document.querySelectorAll('#bLines tr').forEach(tr=>{const s=tr.querySelector('.bi'),b=tr.querySelector('.bs'),x=tr.querySelector('.bs-x');if(!s||!b)return;if(document.activeElement!==b)b.value=bsText(s.value);b.classList.toggle('has',!!s.value);if(x)x.hidden=!s.value})}
+function syncBs(){document.querySelectorAll('#bLines tr,#rLines tr').forEach(tr=>{const s=tr.querySelector('.bi'),b=tr.querySelector('.bs'),x=tr.querySelector('.bs-x');if(!s||!b)return;if(document.activeElement!==b)b.value=bsText(s.value);b.classList.toggle('has',!!s.value);if(x)x.hidden=!s.value})}
 function lockDup(){const sel=[...document.querySelectorAll('.bi')],used=sel.map(e=>e.value);sel.forEach((e,k)=>e.querySelectorAll('option[value]').forEach(o=>{if(!o.value)return;const it=IM[o.value];const dup=used.some((u,j)=>j!==k&&u===o.value&&it&&it.qty<=1);o.disabled=!(avail(o.value)>0)||dup}));syncBs()}
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('bi'))lockDup()});
 const lineRow=n=>`<tr><td>${n}.</td><td class="bcell"><div class="bsw"><svg class="bs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="bs" type="text" placeholder="ค้นหา: เลขที่ ชื่อ หรือรุ่น…" aria-label="ค้นหาอุปกรณ์ลำดับ ${n}" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"><button type="button" class="bs-x" tabindex="-1" aria-label="ล้าง" hidden>×</button></div><select class="bi" hidden aria-hidden="true" tabindex="-1">${OPTS}</select></td><td class="q"><input class="bq" type="number" min="1" value="1" aria-label="จำนวน" autocomplete="off"></td><td class="x"><button type="button" class="btn g s rmLine" aria-label="ลบรายการ">×</button></td></tr>`;
@@ -490,19 +490,19 @@ function bsFilter(){const tr=bsCur.closest('tr'),sel=tr.querySelector('.bi'),raw
    return g+`<div class="bsl-o${d?' dis':''}${k===bsIdx?' act':''}" role="option" data-k="${k}" aria-disabled="${d}"><span class="a mono">${hl(String(i.asset))}</span><span class="n">${hl(i.name)}</span><span class="s ${d?'':'ok'}">${esc(st)}</span></div>`}).join('')||'<div class="bsl-e">ไม่พบอุปกรณ์ที่ตรงกับคำค้น</div>')}
 function bsMark(){bsList.querySelectorAll('.bsl-o').forEach(o=>o.classList.toggle('act',+o.dataset.k===bsIdx));const a=bsList.querySelector('.bsl-o.act');if(a)a.scrollIntoView({block:'nearest'})}
 function bsPick(k){const it=bsHits[k];if(!it||!bsCur)return;const tr=bsCur.closest('tr'),s=tr.querySelector('.bi'),o=[...s.options].find(o=>o.value===it.id);if(!o||o.disabled)return;s.value=it.id;const inp=bsCur;inp.value=bsText(it.id);bsList.hidden=true;bsCur=null;inp.setAttribute('aria-expanded','false');lockDup();render();const q=tr.querySelector('.bq');if(q){q.focus();q.select()}}
-$('#bLines').addEventListener('focusin',e=>{const b=e.target.closest('.bs');if(b){b.select();bsOpen(b)}});
-$('#bLines').addEventListener('input',e=>{const b=e.target.closest('.bs');if(b){if(bsCur!==b)bsOpen(b);else{bsFilter();bsPlace()}}});
-$('#bLines').addEventListener('keydown',e=>{const b=e.target.closest('.bs');if(!b||!bsCur)return;const n=bsHits.length;
+['#bLines','#rLines'].forEach(t=>$(t).addEventListener('focusin',e=>{const b=e.target.closest('.bs');if(b){b.select();bsOpen(b)}}));
+['#bLines','#rLines'].forEach(t=>$(t).addEventListener('input',e=>{const b=e.target.closest('.bs');if(b){if(bsCur!==b)bsOpen(b);else{bsFilter();bsPlace()}}}));
+['#bLines','#rLines'].forEach(t=>$(t).addEventListener('keydown',e=>{const b=e.target.closest('.bs');if(!b||!bsCur)return;const n=bsHits.length;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const dir=e.key==='ArrowDown'?1:-1;for(let s=0;s<n;s++){bsIdx=(bsIdx+dir+n)%n;if(!bsList.querySelector(`.bsl-o[data-k="${bsIdx}"]`).classList.contains('dis'))break}bsMark()}
  else if(e.key==='Enter'){e.preventDefault();if(bsIdx>=0)bsPick(bsIdx)}
  else if(e.key==='Escape'){e.preventDefault();b.value=bsText(b.closest('tr').querySelector('.bi').value);bsClose();b.blur()}
- else if(e.key==='Tab')bsClose()});
-$('#bLines').addEventListener('focusout',e=>{const b=e.target.closest('.bs');if(b&&bsCur===b)setTimeout(()=>{if(bsCur===b&&document.activeElement!==b)bsClose()},120)});
-$('#bLines').addEventListener('click',e=>{const x=e.target.closest('.bs-x');if(!x)return;const tr=x.closest('tr');tr.querySelector('.bi').value='';const b=tr.querySelector('.bs');b.value='';lockDup();render();b.focus()});
+ else if(e.key==='Tab')bsClose()}));
+['#bLines','#rLines'].forEach(t=>$(t).addEventListener('focusout',e=>{const b=e.target.closest('.bs');if(b&&bsCur===b)setTimeout(()=>{if(bsCur===b&&document.activeElement!==b)bsClose()},120)}));
+['#bLines','#rLines'].forEach(t=>$(t).addEventListener('click',e=>{const x=e.target.closest('.bs-x');if(!x)return;const tr=x.closest('tr');tr.querySelector('.bi').value='';const b=tr.querySelector('.bs');b.value='';lockDup();render();b.focus()}));
 bsList.addEventListener('mousedown',e=>e.preventDefault());
 bsList.addEventListener('click',e=>{const o=e.target.closest('.bsl-o');if(o&&!o.classList.contains('dis'))bsPick(+o.dataset.k)});
 addEventListener('resize',bsPlace);addEventListener('scroll',bsPlace,{passive:true});
-$('#bLines').addEventListener('click',e=>{const b=e.target.closest('.rmLine');if(!b)return;const tb=$('#bLines');if(tb.rows.length<=1){b.closest('tr').querySelector('.bi').value='';lockDup();return}b.closest('tr').remove();[...tb.rows].forEach((r,i)=>{r.cells[0].textContent=(i+1)+'.'});lockDup()});
+['#bLines','#rLines'].forEach(t=>$(t).addEventListener('click',e=>{const b=e.target.closest('.rmLine');if(!b)return;const tb=b.closest('tbody');if(tb.rows.length<=1){b.closest('tr').querySelector('.bi').value='';lockDup();return}b.closest('tr').remove();[...tb.rows].forEach((r,i)=>{r.cells[0].textContent=(i+1)+'.'});lockDup()}));
 function resetBorrow(){$('#b_date').value=today();$('#b_due').value=addDays(today(),3);$('#bErr').textContent='';syncDP()}
 $('#fBorrow').addEventListener('reset',()=>setTimeout(()=>{setSelfStaff();setLines(5);resetBorrow();render()}));
 $('#b_date').addEventListener('change',render);
@@ -647,13 +647,13 @@ function paperHTML(l){
 function openDoc(id){const l=S.loans.find(x=>x.id===id);if(!l)return;curDoc=l;$('#dTitle').textContent='ใบยืมอุปกรณ์ '+l.no;$('#paper').innerHTML=paperHTML(l);try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}}
 $('#dClose').addEventListener('click',()=>$('#dlg').close());
 function formHTML(curDoc){
- const no=String(curDoc.no).replace(/["\\]/g,'');
+ const no=String(curDoc.no).replace(/["\\]/g,''),K=curDoc._b?'ใบจองใช้ห้อง':'ใบยืมอุปกรณ์';
  const css=PCSS+`body{margin:0;background:#fff}
 @page{size:A4;margin:14mm 16mm 16mm;
- @bottom-right{content:"ใบยืมเลขที่ ${no}  ·  หน้า " counter(page) "/" counter(pages);font:11pt Sarabun,sans-serif;color:#444}}
+ @bottom-right{content:"${K} เลขที่ ${no}  ·  หน้า " counter(page) "/" counter(pages);font:11pt Sarabun,sans-serif;color:#444}}
 @page :first{@top-left{content:none}@top-right{content:none}}
-@page{@top-left{content:"บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด — ใบยืมอุปกรณ์ (ต่อ)";font:11pt Sarabun,sans-serif;color:#444}@top-right{content:"เลขที่ ${no}";font:bold 11pt Sarabun,sans-serif}}`;
- const h=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ใบยืมอุปกรณ์ ${esc(curDoc.no)}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>${css}</style></head><body onload="setTimeout(()=>print(),400)"><div class="paper">${paperHTML(curDoc)}</div></body></html>`;
+@page{@top-left{content:"บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด — ${K} (ต่อ)";font:11pt Sarabun,sans-serif;color:#444}@top-right{content:"เลขที่ ${no}";font:bold 11pt Sarabun,sans-serif}}`;
+ const h=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>${K} ${esc(curDoc.no)}</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>${css}</style></head><body onload="setTimeout(()=>print(),400)"><div class="paper">${curDoc._b?bookHTML(curDoc._b):paperHTML(curDoc)}</div></body></html>`;
  return h}
 ;
 $('#dPrint').addEventListener('click',()=>{if(!curDoc)return;const w=window.open('','_blank');if(!w){toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — ใช้ปุ่มดาวน์โหลดแทน');return}w.document.open();w.document.write(formHTML(curDoc));w.document.close()});
@@ -665,6 +665,214 @@ $('#csv').addEventListener('click',async()=>{
  const csv='﻿'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n');
  saveFile('ทะเบียนใบยืม_'+today()+'.csv',csv,'text/csv;charset=utf-8')
 });
+
+/* ---------- ห้อง Workshop: จองใช้ห้อง (ไม่มีขั้นอนุมัติ — บันทึก = ได้ห้องทันที) ---------- */
+const RTYPES=['งานซ่อมบำรุง','งานประกอบ / ผลิตชิ้นงาน','งานทดสอบ / ตรวจสอบ','อบรม / สาธิต','ประชุมหน้างาน','อื่น ๆ'];
+const RNEEDS=['ไฟฟ้า 220V','ไฟฟ้า 380V (3 เฟส)','ลมอัด','น้ำประปา','ระบบระบายอากาศ'];
+const rooms=()=>MASTER.rooms&&MASTER.rooms.length?MASTER.rooms:RM_DEF;
+const roomOf=id=>rooms().find(r=>r.id===id)||{id,name:'(ห้องที่ลบแล้ว)',loc:'',cap:0};
+const nowS=()=>today()+'T'+nowT();
+const bS=b=>b.d1+'T'+b.t1,bE=b=>b.d2+'T'+b.t2;
+const toMs=s=>{const [d,t]=s.split('T'),[y,m,dd]=d.split('-').map(Number),[H,M]=t.split(':').map(Number);return new Date(y,m-1,dd,H,M).getTime()};
+const bHours=b=>Math.max(0,(toMs(bE(b))-toMs(bS(b)))/36e5);
+const fmtH=h=>(Math.round(h*10)/10).toLocaleString('th-TH');
+function bst(b){if(b.cancel)return 'cx';if(b.done)return 'done';const n=nowS();if(n<bS(b))return 'book';if(n<bE(b))return 'use';return 'over'}
+const BST={book:['จองแล้ว','p-open'],use:['กำลังใช้งาน','p-dmg'],over:['รอบันทึกคืนห้อง','p-late'],done:['ใช้งานเสร็จสิ้น','p-done'],cx:['ยกเลิก','p-cx']};
+const bpill=b=>{const s=BST[bst(b)];return `<span class="pill ${s[1]}">${s[0]}</span>`};
+const bWhen=b=>b.d1===b.d2?`${thD(b.d1)} · ${b.t1}–${b.t2} น.`:`${thD(b.d1)} ${b.t1} น. – ${thD(b.d2)} ${b.t2} น.`;
+const bookSort=(a,b)=>bS(a).localeCompare(bS(b))||String(a.no).localeCompare(String(b.no));
+function clash(room,s,e,skip){return (S.bookings||[]).filter(b=>b.room===room&&!b.cancel&&b.id!==skip&&s<bE(b)&&bS(b)<e).sort(bookSort)}
+const canBook=()=>mode!=='fb'||isStaff();
+const bkActs=b=>{if(!canBook())return '';const st=bst(b);return (st==='use'||st==='over'?`<button class="btn s" data-rb-done="${esc(b.id)}">บันทึกคืนห้อง</button>`:'')+(st==='book'?`<button class="btn g s" data-rb-cx="${esc(b.id)}">ยกเลิก</button>`:'')};
+
+/* ปฏิทิน */
+const RC={y:+today().slice(0,4),m:+today().slice(5,7),room:'',sel:today()};
+const WD=['อา','จ','อ','พ','พฤ','ศ','ส'];
+function rcRoomSel(){const e=$('#rcRoom');if(!e)return;const rs=rooms(),v=RC.room||e.value||'';e.innerHTML=(rs.length>1?'<option value="">ทุกห้อง</option>':'')+rs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');e.value=rs.some(r=>r.id===v)?v:(rs.length>1?'':rs[0].id);RC.room=e.value}
+function dayBk(d){return (S.bookings||[]).filter(b=>!b.cancel&&(!RC.room||b.room===RC.room)&&b.d1<=d&&b.d2>=d).sort(bookSort)}
+function renderRoomCal(){const g=$('#rcGrid');if(!g)return;rcRoomSel();
+ const {y,m}=RC,first=new Date(y,m-1,1).getDay(),n=lastDay(y,m),td=today();
+ $('#rcMonth').textContent=new Date(y,m-1,1).toLocaleDateString('th-TH-u-ca-buddhist',{month:'long',year:'numeric'});
+ let h=WD.map((w,i)=>`<div class="rc-wd${i===0||i===6?' we':''}">${w}</div>`).join('');
+ for(let i=0;i<first;i++)h+='<div class="rc-c out"></div>';
+ for(let d=1;d<=n;d++){const ds=`${y}-${pad(m)}-${pad(d)}`,L=dayBk(ds),wd=(first+d-1)%7;
+  h+=`<button type="button" class="rc-c${ds===td?' td':''}${ds===RC.sel?' sel':''}${wd===0||wd===6?' we':''}${ds<td?' past':''}" data-rc-day="${ds}" aria-label="${esc(thLong(ds))} มีการจอง ${L.length} รายการ"><span class="rc-n">${d}</span>`+
+   L.slice(0,3).map(b=>`<span class="rc-ch st-${bst(b)}">${esc(b.d1===ds?b.t1:'00:00')} ${esc(b.dept||b.name)}</span>`).join('')+(L.length>3?`<span class="rc-more">+${L.length-3} รายการ</span>`:'')+'</button>'}
+ const tail=(7-(first+n)%7)%7;for(let i=0;i<tail;i++)h+='<div class="rc-c out"></div>';
+ g.innerHTML=h;renderRcDay()}
+function renderRcDay(){const box=$('#rcDay');if(!box)return;const d=RC.sel,L=dayBk(d),td=today();
+ const seg=b=>{const s=b.d1<d?0:(+b.t1.slice(0,2)*60+ +b.t1.slice(3)),e=b.d2>d?1440:(+b.t2.slice(0,2)*60+ +b.t2.slice(3));return {l:s/1440*100,w:Math.max(.8,(e-s)/1440*100)}};
+ const ticks=[0,3,6,9,12,15,18,21,24].map(t=>`<span style="left:${t/24*100}%">${pad(t)}</span>`).join('');
+ box.innerHTML=`<div class="sec-h"><h2>${esc(thLong(d))}</h2>${canBook()&&d>=td?`<a href="#rbook" class="btn r s rb-new" data-rb-date="${d}">+ จองวันนี้</a>`:''}</div>
+ <div class="tl" aria-hidden="true"><div class="tl-bar">${L.map(b=>{const p=seg(b);return `<i class="st-${bst(b)}" style="left:${p.l}%;width:${p.w}%" title="${esc(b.t1+'–'+b.t2+' '+(b.dept||''))}"></i>`}).join('')}${d===td?`<b class="tl-now" style="left:${(new Date().getHours()*60+new Date().getMinutes())/1440*100}%"></b>`:''}</div><div class="tl-t">${ticks}</div></div>`+
+ (L.length?`<div class="rc-list">${L.map(b=>`<div class="rc-it"><div class="rc-tm mono">${b.d1===d?esc(b.t1):'…'}–${b.d2===d?esc(b.t2):'…'}</div><div class="rc-bd"><b>${esc(b.purpose)}</b><span class="muted">${esc(b.name)} · ${esc(b.dept)} · ${esc(roomOf(b.room).name)} · ${esc(b.type)} · ${esc(b.ppl)} คน</span>${b.loanNo&&S.loans.some(x=>x.id===b.loan)?`<span class="muted">ยืมอุปกรณ์: ใบยืม <a href="#" data-view="${esc(b.loan)}">${esc(b.loanNo)}</a></span>`:''}</div><div class="rc-st">${bpill(b)}<a href="#" class="btn g s" data-rb-view="${esc(b.id)}">ใบจอง</a>${bkActs(b)}</div></div>`).join('')}</div>`:`<p class="muted" style="margin:6px 0 0">ไม่มีการจองในวันนี้${RC.room?' ของ'+esc(roomOf(RC.room).name):''}</p>`)}
+$('#rcPrev').addEventListener('click',()=>{RC.m--;if(RC.m<1){RC.m=12;RC.y--}renderRoomCal()});
+$('#rcNext').addEventListener('click',()=>{RC.m++;if(RC.m>12){RC.m=1;RC.y++}renderRoomCal()});
+$('#rcToday').addEventListener('click',()=>{RC.y=+today().slice(0,4);RC.m=+today().slice(5,7);RC.sel=today();renderRoomCal()});
+$('#rcRoom').addEventListener('change',e=>{RC.room=e.target.value;renderRoomCal()});
+$('#rcGrid').addEventListener('click',e=>{const c=e.target.closest('[data-rc-day]');if(!c)return;RC.sel=c.dataset.rcDay;renderRoomCal();$('#rcDay').scrollIntoView({block:'nearest',behavior:'smooth'})});
+
+/* ฟอร์มจอง */
+const rlineRow=n=>lineRow(n);
+function rSetLines(n){$('#rLines').innerHTML=Array.from({length:n},(_,i)=>rlineRow(i+1)).join('');lockDup()}
+function rNextNo(){const y=be($('#r_d1').value||today());return 'RM-'+String((S.seq['RM'+y]||0)+1).padStart(3,'0')+'/'+y}
+const addMin=(t,min)=>{const [H,M]=t.split(':').map(Number);const x=Math.min(23*60+55,H*60+M+min);return pad(Math.floor(x/60))+':'+pad(x%60)};
+function resetRoom(d){const td=today(),dd=d&&d>=td?d:td;$('#r_d1').value=dd;$('#r_d2').value=dd;
+ let t=dd===td?(()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes(),r=Math.ceil(m/30)*30;return pad(Math.min(22,Math.floor(r/60)))+':'+pad(r%60)})():'08:30';$('#r_t1').value=t;$('#r_t2').value=addMin(t,180);
+ $('#rErr').textContent='';syncDP();rConf()}
+function renderRoomForm(){const rs=$('#r_room');if(!rs)return;if(document.activeElement!==rs){const v=rs.value;rs.innerHTML=rooms().map(r=>`<option value="${esc(r.id)}">${esc(r.name)}${r.loc?' · '+esc(r.loc):''}${r.cap?' (จุ '+esc(r.cap)+' คน)':''}</option>`).join('');if(rooms().some(r=>r.id===v))rs.value=v}
+ const ty=$('#r_type');if(!ty.options.length)ty.innerHTML='<option value="">— เลือกประเภท —</option>'+RTYPES.map(t=>`<option>${esc(t)}</option>`).join('');
+ const nd=$('#rNeeds');if(!nd.children.length)nd.innerHTML=RNEEDS.map(t=>`<label class="chk"><input type="checkbox" class="r_need" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('');
+ const st=$('#r_staff');if(st&&st.value!==myName())st.value=myName();
+ $('#rNextNo').textContent=rNextNo();msField('r_dept',MASTER.depts,'depts','เลือกหน่วยงาน');
+ document.querySelectorAll('#rLines .bi').forEach(e=>{const v=e.value;e.innerHTML=OPTS;e.value=v});rConf()}
+function rConf(){const c=$('#rConf');if(!c)return;const g=id=>$('#'+id).value,room=g('r_room'),d1=g('r_d1'),t1=g('r_t1'),d2=g('r_d2'),t2=g('r_t2');
+ if(!room||!d1||!t1||!d2||!t2){c.className='full rconf';c.innerHTML='';return}
+ const s=d1+'T'+t1,e=d2+'T'+t2;if(e<=s){c.className='full rconf bad';c.innerHTML='เวลาสิ้นสุดต้องหลังเวลาเริ่ม';return}
+ const X=clash(room,s,e),hrs=(toMs(e)-toMs(s))/36e5;
+ c.className='full rconf '+(X.length?'bad':'ok');
+ c.innerHTML=X.length?`<b>ช่วงเวลานี้ไม่ว่าง</b> — ชนกับ ${X.map(b=>`${esc(b.no)} (${esc(bWhen(b))} · ${esc(b.dept||b.name)})`).join(', ')}`:`<b>ห้องว่าง</b> · ${esc(roomOf(room).name)} รวม ${fmtH(hrs)} ชั่วโมง`}
+['r_room','r_d1','r_t1','r_d2','r_t2'].forEach(id=>{$('#'+id).addEventListener('change',()=>{if(id==='r_d1'){const a=$('#r_d1').value,b=$('#r_d2');if(a&&(!b.value||b.value<a)){b.value=a;syncDP()}$('#rNextNo').textContent=rNextNo()}rConf()});$('#'+id).addEventListener('input',rConf)});
+rSetLines(3);
+$('#rAddLine').addEventListener('click',()=>{const tb=$('#rLines'),n=tb.rows.length+1;tb.insertAdjacentHTML('beforeend',rlineRow(n));lockDup()});
+$('#fRoom').addEventListener('reset',()=>setTimeout(()=>{rSetLines(3);resetRoom();renderRoomForm()}));
+$('#fRoom').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const g=id=>$('#'+id).value.trim(),err=t=>{$('#rErr').textContent=t};
+ const f={room:g('r_room'),d1:g('r_d1'),t1:g('r_t1'),d2:g('r_d2'),t2:g('r_t2'),type:g('r_type'),ppl:parseInt(g('r_ppl'))||0,name:g('r_name'),dept:g('r_dept'),pos:g('r_pos'),tel:g('r_tel'),wo:g('r_wo'),purpose:g('r_purpose'),needs:[...document.querySelectorAll('.r_need:checked')].map(x=>x.value),note:g('r_note'),staff:myName(),staffBy:mode==='fb'?me():''};
+ if(document.querySelector('#fRoom .dpv.bad'))return err('รูปแบบวันที่ไม่ถูกต้อง ใช้ วว/ดด/ปปปป (พ.ศ.) เช่น 14/12/2569');
+ if(!f.room||!f.d1||!f.t1||!f.d2||!f.t2)return err('กรุณาเลือกห้อง วันที่ และเวลาเริ่ม–สิ้นสุด');
+ if(!f.name||!f.dept||!f.tel||!f.type||!f.purpose)return err('กรุณากรอก ชื่อ-สกุล หน่วยงาน เบอร์ติดต่อ ประเภทการใช้งาน และวัตถุประสงค์');
+ if(f.ppl<1)return err('จำนวนผู้เข้าใช้ต้องอย่างน้อย 1 คน');
+ const s=f.d1+'T'+f.t1,en=f.d2+'T'+f.t2;
+ if(en<=s)return err('เวลาสิ้นสุดต้องหลังเวลาเริ่ม');
+ if(en<=nowS())return err('ช่วงเวลาที่จองผ่านไปแล้ว กรุณาเลือกเวลาใหม่');
+ const rm=roomOf(f.room);if(rm.cap&&f.ppl>rm.cap)return err(`${rm.name} รองรับได้ ${rm.cap} คน`);
+ if(MASTER.depts.length&&!MASTER.depts.includes(f.dept))return err('กรุณาเลือกหน่วยงานจากรายการ (เพิ่มรายชื่อได้ที่ ตั้งค่าทั่วไป)');
+ const X=clash(f.room,s,en);if(X.length)return err('ช่วงเวลานี้ไม่ว่าง — ชนกับใบจอง '+X.map(b=>b.no).join(', '));
+ if(!$('#r_ack').checked)return err('กรุณาทำเครื่องหมายรับทราบข้อปฏิบัติการใช้ห้อง');
+ const lines=[],need={};let bad='';
+ document.querySelectorAll('#rLines tr').forEach(tr=>{const raw=tr.querySelector('.bi').value;if(!raw)return;if(!IM[raw]){bad=raw;return}const q=Math.max(1,parseInt(tr.querySelector('.bq').value)||1);lines.push({item:raw,qty:q,note:'',cond:''});need[raw]=(need[raw]||0)+q});
+ if(bad)return err('ไม่พบอุปกรณ์ที่เลือกในทะเบียน กรุณาเลือกใหม่');
+ for(const k in need)if(need[k]>avail(k))return err(avail(k)?`${item(k).name} (${item(k).asset}) ยืมได้เพียง ${avail(k)}`:`${item(k).name} (${item(k).asset}) ไม่พร้อมให้ยืม — ${itemState(item(k))}`);
+ const y=be(f.d1),at=new Date().toISOString();
+ const mkLoan=(lid,lno,bid,bno)=>({id:lid,no:lno,date:f.d1,due:f.d2,name:f.name,dept:f.dept,pos:f.pos,tel:f.tel,purpose:`ใช้ใน${rm.name} (ใบจอง ${bno}) — ${f.purpose}`,staff:f.staff,staffBy:f.staffBy,wo:f.wo,lines,ret:null,booking:bid});
+ if(mode==='fb'){const sb=e.submitter||$('#fRoom button[type=submit]');sb.disabled=true;
+  try{const {FS,db}=fb,bid=uid(),lid=lines.length?uid():'';let b=null,l=null;
+   await FS.runTransaction(db,async tx=>{const mref=FS.doc(db,'meta','state'),ms=await tx.get(mref),seq=Object.assign({},(ms.exists()&&ms.data().seq)||{});
+    const rn=(+seq['RM'+y]||0)+1;seq['RM'+y]=rn;const bno='RM-'+String(rn).padStart(3,'0')+'/'+y;let lno='';
+    if(lid){const n=(+seq[y]||0)+1;seq[y]=n;lno=String(n).padStart(3,'0')+'/'+y;l=JSON.parse(JSON.stringify({...mkLoan(lid,lno,bid,bno),createdBy:me(),createdAt:at}))}
+    b=JSON.parse(JSON.stringify({id:bid,no:bno,...f,loan:lid,loanNo:lno,cancel:null,done:null,createdBy:me(),createdAt:at}));
+    tx.set(mref,{seq},{merge:true});tx.set(FS.doc(db,'bookings',bid),b);if(l)tx.set(FS.doc(db,'loans',lid),l)});
+   if(l){LSET.open[lid]=l;applyLoans()}S.bookings=[...(S.bookings||[]).filter(x=>x.id!==b.id),b].sort(bookSort);
+   audit('จองห้อง '+b.no+(l?' + ใบยืม '+l.no:''),['bookings/'+bid].concat(l?['loans/'+lid]:[]));
+   $('#fRoom').reset();toast('บันทึกการจอง '+b.no+' แล้ว'+(l?' · ออกใบยืม '+l.no:''));RC.sel=b.d1;RC.y=+b.d1.slice(0,4);RC.m=+b.d1.slice(5,7);openBook(b.id)}
+  catch(er){console.error(er);err('บันทึกไม่สำเร็จ: '+(er.code==='permission-denied'?'ไม่มีสิทธิ์':er.message))}
+  sb.disabled=false;return}
+ S.seq['RM'+y]=(S.seq['RM'+y]||0)+1;const bid=uid(),bno='RM-'+String(S.seq['RM'+y]).padStart(3,'0')+'/'+y;let lid='',lno='';
+ if(lines.length){S.seq[y]=(S.seq[y]||0)+1;lid=uid();lno=String(S.seq[y]).padStart(3,'0')+'/'+y;S.loans.push(mkLoan(lid,lno,bid,bno))}
+ const b={id:bid,no:bno,...f,loan:lid,loanNo:lno,cancel:null,done:null,createdBy:'demo',createdAt:at};S.bookings=[...(S.bookings||[]),b];
+ $('#fRoom').reset();RC.sel=b.d1;RC.y=+b.d1.slice(0,4);RC.m=+b.d1.slice(5,7);save('บันทึกการจอง '+bno+' แล้ว'+(lno?' · ออกใบยืม '+lno:''));openBook(bid);
+});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-rb-date]');if(a){const d=a.dataset.rbDate;setTimeout(()=>resetRoom(d),0)}});
+
+/* ทะเบียนการจอง */
+function rbFiltered(){const q=($('#rbq').value||'').trim().toLowerCase(),st=$('#rbs').value,rm=$('#rbr').value;
+ return [...(S.bookings||[])].sort((a,b)=>bS(b).localeCompare(bS(a))).filter(b=>(!st||bst(b)===st)&&(!rm||b.room===rm)&&(!q||[b.no,b.name,b.dept,b.purpose,b.type,b.loanNo,roomOf(b.room).name].join(' ').toLowerCase().includes(q)))}
+function renderRoomList(){const tb=$('#rbList');if(!tb)return;const rr=$('#rbr');if(document.activeElement!==rr){const v=rr.value;rr.innerHTML='<option value="">ทุกห้อง</option>'+rooms().map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');rr.value=v}
+ const L=rbFiltered();$('#rbCount').textContent=`${L.length} รายการ`;
+ tb.innerHTML=L.length?L.map(b=>`<tr><td data-l="เลขที่" class="mono"><a href="#" data-rb-view="${esc(b.id)}">${esc(b.no)}</a></td><td data-l="ห้อง / วันเวลา">${esc(roomOf(b.room).name)}<div class="muted" style="font-size:13px">${esc(bWhen(b))}</div></td><td data-l="ผู้ขอใช้">${esc(b.name)}<div class="muted" style="font-size:13px">${esc(b.dept)}</div></td><td data-l="วัตถุประสงค์">${esc(b.purpose)}<div class="muted" style="font-size:13px">${esc(b.type)} · ${esc(b.ppl)} คน</div></td><td data-l="ใบยืมอุปกรณ์">${b.loanNo?(S.loans.some(x=>x.id===b.loan)?`<a href="#" data-view="${esc(b.loan)}">${esc(b.loanNo)}</a>`:`<span class="muted" style="text-decoration:line-through">${esc(b.loanNo)}</span> <small class="muted">ยกเลิก</small>`):'<span class="muted">—</span>'}</td><td data-l="สถานะ">${bpill(b)}${b.cancel&&b.cancel.reason?`<div class="muted" style="font-size:12.5px">${esc(b.cancel.reason)}</div>`:''}</td><td class="rb-act">${bkActs(b)}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">ไม่มีการจอง</td></tr>';
+ const over=(S.bookings||[]).filter(b=>bst(b)==='over').length;const c=$('#rbCnt');if(c)c.textContent=canBook()&&over?over:''}
+['#rbq','#rbs','#rbr'].forEach(s=>$(s).addEventListener(s==='#rbq'?'input':'change',renderRoomList));
+const bkRow=b=>[b.no,roomOf(b.room).name,toBE(b.d1),b.t1,toBE(b.d2),b.t2,fmtH(bHours(b)),b.name,b.dept,b.pos,b.tel,b.type,b.ppl,b.purpose,b.wo||'',(b.needs||[]).join(' / '),b.note||'',b.loanNo||'',b.staff,BST[bst(b)][0],b.done?b.done.cond:'',b.done?b.done.note:'',b.cancel?b.cancel.reason:''];
+const BK_HEAD=['เลขที่ใบจอง','ห้อง','วันที่เริ่ม','เวลาเริ่ม','วันที่สิ้นสุด','เวลาสิ้นสุด','ชั่วโมง','ผู้ขอใช้','หน่วยงาน','ตำแหน่ง','เบอร์ติดต่อ','ประเภทการใช้งาน','จำนวนผู้เข้าใช้','วัตถุประสงค์','เลขที่ใบงานแจ้งซ่อม','ระบบที่ต้องใช้','หมายเหตุ','ใบยืมอุปกรณ์','ผู้บันทึก','สถานะ','สภาพห้องหลังใช้','หมายเหตุคืนห้อง','เหตุผลยกเลิก'];
+const csvOut=(name,rows)=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';saveFile(name,'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')};
+$('#rbCsv').addEventListener('click',()=>csvOut('ทะเบียนการจองห้อง_'+today()+'.csv',[BK_HEAD,...rbFiltered().map(bkRow)]));
+
+/* ภาพรวม */
+function renderOvRoom(){const box=$('#ovRoom');if(!box)return;const n=nowS();
+ const L=(S.bookings||[]).filter(b=>!b.cancel&&!b.done&&bE(b)>n.slice(0,10)+'T00:00'||(!b.cancel&&!b.done&&bst(b)==='over')).sort(bookSort).slice(0,6);
+ box.innerHTML=L.length?'<table class="stack"><thead><tr><th>เลขที่</th><th>ห้อง / วันเวลา</th><th>ผู้ขอใช้</th><th>วัตถุประสงค์</th><th>สถานะ</th></tr></thead><tbody>'+L.map(b=>`<tr><td data-l="เลขที่" class="mono"><a href="#" data-rb-view="${esc(b.id)}">${esc(b.no)}</a></td><td data-l="ห้อง / วันเวลา">${esc(roomOf(b.room).name)}<div class="muted" style="font-size:13px">${esc(bWhen(b))}</div></td><td data-l="ผู้ขอใช้">${esc(b.name)}<div class="muted" style="font-size:13px">${esc(b.dept)}</div></td><td data-l="วัตถุประสงค์">${esc(b.purpose)}</td><td data-l="สถานะ">${bpill(b)}</td></tr>`).join('')+'</tbody></table>'
+  :`<div class="empty-st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>ยังไม่มีการจองห้อง</b><span>${canBook()?'<a href="#rbook">จองห้อง Workshop →</a>':'ห้องว่างทุกช่วงเวลา'}</span></div>`}
+
+/* รายงาน */
+let rpBk=[];
+function renderRoomReport(){if(!$('#rpRoomKpis'))return;const P=rpPeriod();
+ const all=(S.bookings||[]).filter(b=>b.d1>=P.s&&b.d1<=P.e).sort(bookSort),L=all.filter(b=>!b.cancel);rpBk=all;
+ const hrs=L.reduce((a,b)=>a+bHours(b),0),eq=L.filter(b=>b.loanNo).length,cx=all.length-L.length,ppl=L.reduce((a,b)=>a+(+b.ppl||0),0);
+ $('#rpRoomKpis').innerHTML=[['การจองห้อง',L.length,'',`ยกเลิก ${cx} รายการ`],['ชั่วโมงใช้งานรวม',fmtH(hrs),'blue',L.length?`เฉลี่ย ${fmtH(hrs/L.length)} ชม./ครั้ง`:'—'],['ผู้เข้าใช้รวม',ppl,'ok','คน (ตามที่ระบุในใบจอง)'],['ยืมอุปกรณ์ร่วม',eq,'',`จาก ${L.length} การจอง`]].map(([k,v,c,s])=>`<div class="kpi ${c}"><span class="kl">${k}</span><b>${v}</b><small>${s}</small></div>`).join('');
+ const grp=key=>{const o={};L.forEach(b=>{o[b[key]]=(o[b[key]]||0)+bHours(b)});return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10)};
+ const bars=rows=>{const max=rows.length?rows[0][1]:0;return rows.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i><s style="width:${max?v/max*100:0}%"></s></i><span style="text-align:right">${fmtH(v)}</span></div>`).join('')||'<p class="muted" style="margin:0">ไม่มีข้อมูล</p>'};
+ $('#rpRoomType').innerHTML=bars(grp('type'));$('#rpRoomDept').innerHTML=bars(grp('dept'));
+ $('#rpRoomList').innerHTML=all.length?all.map(b=>`<tr><td class="mono">${esc(b.no)}</td><td>${esc(roomOf(b.room).name)}</td><td>${esc(bWhen(b))}</td><td>${b.cancel?'-':fmtH(bHours(b))}</td><td>${esc(b.name)}</td><td>${esc(b.dept)}</td><td>${esc(b.type)}</td><td>${bpill(b)}</td></tr>`).join(''):'<tr><td colspan="8" class="muted">ไม่มีการจองห้องในช่วงนี้</td></tr>'}
+$('#rpRoomCsv').addEventListener('click',()=>{const P=rpPeriod();csvOut('รายงานการใช้ห้อง_'+P.label.replace(/\s+/g,'_')+'.csv',[BK_HEAD,...rpBk.map(bkRow)])});
+
+/* ตั้งค่าห้อง */
+function renderRooms(){const ul=$('#msRooms');if(!ul)return;const rs=rooms();$('#msNrooms').textContent=rs.length+' ห้อง';
+ if(ul.contains(document.activeElement))return;
+ ul.innerHTML=rs.map(r=>{const n=(S.bookings||[]).filter(b=>b.room===r.id).length;return `<li class="rm"><input class="ms-cn" data-rm="${esc(r.id)}" data-k="name" value="${esc(r.name)}" aria-label="ชื่อห้อง"><input class="ms-cn" data-rm="${esc(r.id)}" data-k="loc" value="${esc(r.loc||'')}" placeholder="ที่ตั้ง" aria-label="ที่ตั้ง"><input class="ms-cn" type="number" min="0" data-rm="${esc(r.id)}" data-k="cap" value="${esc(r.cap||'')}" placeholder="—" aria-label="ความจุ"><span class="ms-u">${n} การจอง</span><button class="ms-del" data-rm-del="${esc(r.id)}" type="button" aria-label="ลบ ${esc(r.name)}">×</button></li>`}).join('')}
+function rmSet(list,msg){MASTER.rooms=list;saveMaster(msg)}
+$('#rmAdd').addEventListener('click',()=>{const n=$('#rmIn_name').value.trim().replace(/\s+/g,' '),loc=$('#rmIn_loc').value.trim(),cap=Math.max(0,parseInt($('#rmIn_cap').value)||0);if(!n){toast('กรอกชื่อห้อง');return}if(rooms().some(r=>r.name.toLowerCase()===n.toLowerCase())){toast('มีห้องชื่อนี้แล้ว');return}
+ rmSet([...rooms().map(r=>({...r})),{id:'rm'+uid(),name:n,loc,cap}],'เพิ่มห้อง '+n);['#rmIn_name','#rmIn_loc','#rmIn_cap'].forEach(s=>$(s).value='')});
+$('#msRooms').addEventListener('change',e=>{const i=e.target.closest('[data-rm]');if(!i)return;const id=i.dataset.rm,k=i.dataset.k;let v=i.value.trim();if(k==='name'&&!v){toast('ชื่อห้องห้ามว่าง');renderRooms();return}if(k==='cap')v=Math.max(0,parseInt(v)||0);
+ const list=rooms().map(r=>r.id===id?{...r,[k]:v}:{...r});rmSet(list,'แก้ไขข้อมูลห้อง '+(list.find(r=>r.id===id)||{}).name)});
+$('#msRooms').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-rm]')){e.preventDefault();e.target.blur()}});
+$('#msRooms').addEventListener('click',e=>{const b=e.target.closest('[data-rm-del]');if(!b)return;const id=b.dataset.rmDel;
+ if((S.bookings||[]).some(x=>x.room===id)){toast('ลบไม่ได้ ห้องนี้มีประวัติการจองแล้ว');return}if(rooms().length<=1){toast('ต้องมีอย่างน้อย 1 ห้อง');return}
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ยืนยัน?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='×'}},3000);return}
+ rmSet(rooms().filter(r=>r.id!==id).map(r=>({...r})),'ลบห้อง '+roomOf(id).name)});
+
+/* ใบจองใช้ห้อง */
+function bookHTML(b){const f=(v,c)=>`<span class="f${c?' c':''}">${esc(v)}</span>`;const [n1,n2]=String(b.no).split('/');const rm=roomOf(b.room);
+ const L=b.loan?S.loans.find(x=>x.id===b.loan):null;
+ const eq=L?L.lines.map((x,i)=>{const t=item(x.item);return `<div class="l"><span class="n">${i+1}.</span>${f(`${t.name}  เลขที่ทรัพย์สิน ${t.asset}  จำนวน ${x.qty} ${uL(t)}`)}</div>`}).join(''):`<div class="l">${f('ไม่มี')}</div>`;
+ const d=b.done||{};const sig=(a,la,c,lc)=>`<div class="sg"><div><div class="l">ลงชื่อ ${f('')} ${la}</div><div class="l p">( ${f(a,1)} )</div></div><div><div class="l">ลงชื่อ ${f('')} ${lc}</div><div class="l p">( ${f(c,1)} )</div></div></div>`;
+ return `${b.cancel?'<div class="cxstamp">ยกเลิก</div>':''}<div class="co"><b>บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด</b><small>DHANARAK ASSET DEVELOPMENT CO., LTD.</small></div>
+ <img class="logo" src="${LOGO}" alt="DAD">
+ <div class="l no">เลขที่เอกสาร <span class="f"><span>${esc(n1)}</span><span>/</span><span>${esc(n2)}</span></span></div>
+ <h4>ใบจองใช้ห้อง</h4>
+ <div class="l dt">วันที่บันทึก ${f(thLong(String(b.createdAt||'').slice(0,10)||b.d1),1)}</div>
+ <div class="two"><div class="l">ห้อง ${f(rm.name)}</div><div class="l">ที่ตั้ง ${f(rm.loc||'-')}</div></div>
+ <div class="two"><div class="l">ตั้งแต่ ${f(thLong(b.d1)+' เวลา '+b.t1+' น.')}</div><div class="l">ถึง ${f(thLong(b.d2)+' เวลา '+b.t2+' น.')}</div></div>
+ <div class="two"><div class="l">รวมเวลาใช้ห้อง ${f(fmtH(bHours(b))+' ชั่วโมง')}</div><div class="l">จำนวนผู้เข้าใช้ ${f(b.ppl+' คน')}</div></div>
+ <div class="two"><div class="l">ชื่อ-สกุล ผู้ขอใช้ ${f(b.name)}</div><div class="l">หน่วยงาน ${f(b.dept)}</div></div>
+ <div class="two"><div class="l">ตำแหน่ง ${f(b.pos)}</div><div class="l">เบอร์ติดต่อ ${f(b.tel)}</div></div>
+ <div class="two"><div class="l">ประเภทการใช้งาน ${f(b.type)}</div><div class="l">เลขที่ใบงานแจ้งซ่อม ${f(b.wo||'-')}</div></div>
+ <div class="l pp">วัตถุประสงค์ / รายละเอียดงาน ${f(b.purpose)}</div>
+ <div class="l">ระบบที่ต้องใช้ในห้อง ${f((b.needs||[]).join(', ')||'-')}</div>
+ ${b.note?`<div class="l">หมายเหตุ ${f(b.note)}</div>`:''}
+ <div class="l pp">อุปกรณ์ที่ยืมใช้ในห้อง${b.loanNo?' (ใบยืมเลขที่ '+esc(b.loanNo)+')':''}</div>${eq}
+ <div class="ft"><p class="pl">ผู้ขอใช้รับทราบและจะปฏิบัติตามข้อปฏิบัติการใช้ห้อง ได้แก่ สวมอุปกรณ์ป้องกันส่วนบุคคล (PPE) ตามลักษณะงาน ใช้เครื่องมือตามคู่มือ ดูแลความสะอาด และคืนห้องในสภาพเรียบร้อยตามเวลาที่จอง หากเกิดความเสียหายจากการใช้งาน ผู้ขอใช้จะรับผิดชอบตามระเบียบของบริษัท</p>
+ ${sig(b.name,'ผู้ขอใช้ห้อง',b.staff,'ผู้บันทึกการจอง')}
+ <div class="box"><h5>รายละเอียดการคืนห้อง</h5>
+  <div class="two"><div class="l">วันที่ ${f(d.date?thLong(d.date):'',1)}</div><div class="l">เวลา ${f(d.time?d.time+' น.':'',1)}</div></div>
+  <div class="l">สภาพห้องหลังใช้งาน ${f(d.cond||'')}</div>
+  ${sig(b.name,'ผู้คืนห้อง',d.staff||'','ผู้รับคืนห้อง')}
+  ${d.note||b.cancel?`<p class="nt">หมายเหตุ: ${esc([d.note,b.cancel?'ยกเลิกการจองเมื่อ '+thDT(b.cancel.at)+' โดย '+b.cancel.staff+(b.cancel.reason?' — '+b.cancel.reason:''):''].filter(Boolean).join(' · '))}</p>`:''}
+ </div></div>`}
+function openBook(id){const b=(S.bookings||[]).find(x=>x.id===id);if(!b)return;curDoc={no:b.no,_b:b};$('#dTitle').textContent='ใบจองใช้ห้อง '+b.no;$('#paper').innerHTML=bookHTML(b);try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}}
+
+/* คืนห้อง / ยกเลิก */
+let RD=null;
+function openRd(kind,id){const b=(S.bookings||[]).find(x=>x.id===id);if(!b)return;RD={kind,id};
+ $('#rdTitle').textContent=(kind==='done'?'บันทึกคืนห้อง ':'ยกเลิกการจอง ')+b.no;$('#rdInfo').textContent=`${roomOf(b.room).name} · ${bWhen(b)} · ${b.name} (${b.dept})`;
+ $('#rdDone').hidden=kind!=='done';$('#rdNoteL').textContent=kind==='done'?'หมายเหตุ (ถ้าพบปัญหา โปรดระบุ)':'เหตุผลที่ยกเลิก';$('#rd_note').value='';$('#rd_cond').selectedIndex=0;$('#rdErr').textContent='';
+ const L=b.loan&&S.loans.find(x=>x.id===b.loan),lp=$('#rdLoan');
+ lp.hidden=!(L&&!L.ret);if(L&&!L.ret)lp.innerHTML=kind==='done'?`อุปกรณ์ตามใบยืม <b>${esc(L.no)}</b> ยังไม่ได้รับคืน — บันทึกคืนห้องแล้ว ไปที่ <a href="#" data-ret="${esc(L.id)}">รับคืนอุปกรณ์</a>`:`ใบยืม <b>${esc(L.no)}</b> ที่ออกพร้อมการจองนี้จะถูกยกเลิกด้วย`;
+ $('#rdGo').textContent=kind==='done'?'บันทึกคืนห้อง':'ยืนยันยกเลิก';$('#rdGo').className='btn r'+(kind==='done'?'':' dng');
+ try{$('#rdlg').showModal()}catch(e){$('#rdlg').setAttribute('open','')}}
+$('#rdlg').addEventListener('click',e=>{if(e.target.closest('[data-ret]'))$('#rdlg').close()});
+$('#rdGo').addEventListener('click',()=>{if(!RD)return;const b=(S.bookings||[]).find(x=>x.id===RD.id);if(!b)return;const note=$('#rd_note').value.trim(),at=new Date().toISOString();
+ if(RD.kind==='done'){if($('#rd_cond').selectedIndex===1&&!note){$('#rdErr').textContent='กรุณาระบุปัญหาที่พบ';return}
+  b.done={at,date:today(),time:nowT(),by:me()||'demo',staff:myName(),cond:$('#rd_cond').value,note};$('#rdlg').close();save('บันทึกคืนห้อง '+b.no)}
+ else{if(bst(b)!=='book'){$('#rdErr').textContent='ยกเลิกได้เฉพาะการจองที่ยังไม่ถึงเวลาเริ่ม';return}
+  b.cancel={at,by:me()||'demo',staff:myName(),reason:note};const L=b.loan&&S.loans.find(x=>x.id===b.loan);let extra='';
+  if(L&&!L.ret){S.loans=S.loans.filter(x=>x.id!==L.id);if(LSET.open)delete LSET.open[L.id];extra=' และใบยืม '+L.no}
+  $('#rdlg').close();save('ยกเลิกการจอง '+b.no+extra)}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-rb-view],[data-rb-done],[data-rb-cx]');if(!t)return;e.preventDefault();const d=t.dataset;
+ if(d.rbView)openBook(d.rbView);else if(d.rbDone)openRd('done',d.rbDone);else if(d.rbCx)openRd('cx',d.rbCx)});
+function renderRoomsAll(){try{renderRoomForm();renderRoomCal();renderRoomList();renderOvRoom();renderRooms();renderRoomReport()}catch(e){console.error(e)}}
+resetRoom();setInterval(()=>{if(/^#(rcal|rlist|overview)?$/.test(location.hash))renderRoomsAll()},60000);
 
 /* ---------- delegated clicks ---------- */
 document.addEventListener('click',e=>{
