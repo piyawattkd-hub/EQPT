@@ -56,7 +56,7 @@ function isMgr(){return myRole()==='manager'}
 function applyRole(){document.body.classList.toggle('ro',isMgr());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
 function applyRoleNav(){if(typeof syncNav==='function')syncNav()}
 function syncLabel(){applyRole();
- const e=$('#sync');if(e)e.textContent=mode==='fb'?(user?user.email:'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';
+ const e=$('#sync');if(e){e.textContent=mode==='fb'?(user?myName():'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';e.title=mode==='fb'&&user?user.email:''}
  const led=document.querySelector('.led');if(led)led.style.background=mode==='fb'?(user?'#3ddc84':'#ff5c4d'):'#f2b705';
  $('#signOut').hidden=!(mode==='fb'&&user);
  const st=$('#fbState');if(st)st.textContent=mode==='fb'?'Firebase · '+(FB.projectId||''):'โหมดสาธิต (ยังไม่ได้ตั้งค่า Firebase)';
@@ -99,7 +99,7 @@ function listen(){
  ['items','dmg','bookings'].forEach(c=>{let first=true;unsubs.push(FS.onSnapshot(FS.collection(db,c),snap=>{const arr=[],m={};snap.forEach(d=>{const v=d.data();arr.push(v);m[d.id]=JSON.stringify(v)});arr.sort(sorter[c]);S[c]=arr;last[c]=m;refresh();if(first){first=false;seen()}},denied))});
  let first=true;unsubs.push(FS.onSnapshot(FS.doc(db,'meta','state'),d=>{const v=d.exists()?d.data():{};S.seq=v.seq||{};lastMeta=JSON.stringify(S.seq);refresh();if(first){first=false;seen()}},denied));
  unsubs.push(FS.onSnapshot(FS.doc(db,'roles',me()),d=>{MYROLE=d.exists()?String(d.data().role||''):'';rolesDenied=false;refresh();renderAccess()},e=>{if(e.code==='permission-denied'){rolesDenied=true;refresh();renderAccess()}}));
- unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};NAMES={};s.forEach(d=>{const v=d.data();ROLES[d.id]=v.role||'manager';NAMES[d.id]=String(v.name||'')});rolesOk=true;renderAccess();migrate()},()=>{rolesOk=false}));
+ unsubs.push(FS.onSnapshot(FS.collection(db,'roles'),s=>{ROLES={};NAMES={};s.forEach(d=>{const v=d.data();ROLES[d.id]=v.role||'manager';NAMES[d.id]=String(v.name||'')});rolesOk=true;renderAccess();migrate();try{syncLabel()}catch(e){}},()=>{rolesOk=false}));
  unsubs.push(FS.onSnapshot(FS.collection(db,'presence'),s=>{PRES={};s.forEach(d=>{PRES[d.id]=d.data()});renderPres()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.query(FS.collection(db,'logins'),FS.orderBy('at','desc'),FS.limit(50)),s=>{LOGINS=s.docs.map(d=>d.data());renderLogins()},()=>{}));
  unsubs.push(FS.onSnapshot(FS.doc(db,'master','lists'),d=>{applyMaster(d.exists()?d.data():null);refresh()},()=>{}));
