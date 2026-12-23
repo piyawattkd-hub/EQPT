@@ -577,3 +577,7 @@ h1.ttl.ba-t .t2{background:none;-webkit-background-clip:border-box;background-cl
 }
 body.ro a[href="#rbook"],body.ro .rb-new,body.ro [data-rb-done],body.ro [data-rb-cx]{display:none!important}
 a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+
+/* ชื่อระบบ 2 บรรทัด */
+h1.ttl.ba-t{flex-direction:column;align-items:flex-start;flex-wrap:nowrap}
+h1.ttl.ba-t .t2{display:block;margin-left:0;font-size:.62em;font-weight:600;letter-spacing:0;line-height:1.25;margin-top:1px}

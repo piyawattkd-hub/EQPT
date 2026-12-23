@@ -1,4 +1,4 @@
-# EQPT — ระบบยืม-คืนอุปกรณ์ (Prototype)
+# EQPT — ระบบยืม-คืนอุปกรณ์ และจองห้องปฏิบัติงาน (Prototype)
 
 ระบบบริหารจัดการการยืม-คืนอุปกรณ์ บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด (DAD) แบบ Web-based ทำงานบน GitHub Pages ใช้ Firebase (Cloud Firestore + Google Sign-in) เป็นฐานข้อมูล
 
