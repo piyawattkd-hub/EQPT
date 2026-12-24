@@ -646,11 +646,11 @@ function paperHTML(l){
  <div class="l pp">มีความประสงค์จะขอยืมอุปกรณ์เพื่อ ${f(l.purpose)} รายการดังนี้</div>
  ${Array.from({length:Math.max(5,l.lines.length)},(_,i)=>i).map(i=>`<div class="l"><span class="n">${i+1}.</span>${f(it(i))}</div>`).join('')}
  <div class="ft"><p class="pl">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
- ${sig(l.name,l.staff)}
+ ${sig(l.name,pN(l.staff,l.staffBy))}
  <div class="box"><h5>รายละเอียดการรับคืน</h5>
   <div class="two"><div class="l">ชื่อ-สกุล ${f(r.name)}</div><div class="l">หน่วยงาน ${f(r.dept)}</div></div>
   <div class="l">ได้ส่งคืนอุปกรณ์ตามรายละเอียดข้างต้นครบถ้วนแล้วเมื่อวันที่ ${f(thLong(r.date),1)} เวลา <span class="f c" style="flex:0 0 100px">${esc(r.time?r.time+' น.':'')}</span></div>
-  ${sig(r.staff,r.name)}
+  ${sig(pN(r.staff,r.staffBy),r.name)}
   ${nt?`<p class="nt">หมายเหตุ: ${esc(nt)}</p>`:''}
  </div></div>`;
 }
@@ -671,7 +671,7 @@ $('#dPrint').addEventListener('click',()=>{if(!curDoc)return;const w=window.open
 $('#csv').addEventListener('click',async()=>{
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const head=['เลขที่','วันที่ยืม','กำหนดคืน','ชื่อ-สกุล','หน่วยงาน','ตำแหน่ง','เบอร์ติดต่อ','เลขที่ใบงานแจ้งซ่อม','วัตถุประสงค์','เลขที่ทรัพย์สิน','อุปกรณ์','จำนวน','หน่วยนับ','รายละเอียดชำรุด/สูญหาย','ผู้ส่งมอบ','สถานะ','วันที่คืน','เวลาคืน','ผู้ส่งคืน','ผู้รับคืน','สภาพ'];
- const rows=S.loans.flatMap(l=>l.lines.map(x=>[l.no,toBE(l.date),toBE(l.due),l.name,l.dept,l.pos,l.tel,l.wo||'',l.purpose,item(x.item).asset,item(x.item).name,x.qty,uL(item(x.item)),x.detail||x.note||'',l.staff,ST[status(l)][0],toBE(l.ret?.date),l.ret?.time,l.ret?.name,l.ret?.staff,{ok:'ปกติ',dmg:'ชำรุด',lost:'สูญหาย'}[x.cond]||'']));
+ const rows=S.loans.flatMap(l=>l.lines.map(x=>[l.no,toBE(l.date),toBE(l.due),l.name,l.dept,l.pos,l.tel,l.wo||'',l.purpose,item(x.item).asset,item(x.item).name,x.qty,uL(item(x.item)),x.detail||x.note||'',pN(l.staff,l.staffBy),ST[status(l)][0],toBE(l.ret?.date),l.ret?.time,l.ret?.name,l.ret?.staff,{ok:'ปกติ',dmg:'ชำรุด',lost:'สูญหาย'}[x.cond]||'']));
  const csv='﻿'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n');
  saveFile('ทะเบียนใบยืม_'+today()+'.csv',csv,'text/csv;charset=utf-8')
 });
@@ -798,7 +798,7 @@ function renderRoomList(){const tb=$('#rbList');if(!tb)return;const rr=$('#rbr')
  tb.innerHTML=L.length?L.map(b=>`<tr><td data-l="เลขที่" class="mono"><a href="#" data-rb-view="${esc(b.id)}">${esc(b.no)}</a></td><td data-l="ห้อง / วันเวลา">${esc(roomOf(b.room).name)}<div class="muted" style="font-size:13px">${esc(bWhen(b))}</div></td><td data-l="ผู้ขอใช้">${esc(b.name)}<div class="muted" style="font-size:13px">${esc(b.dept)}</div></td><td data-l="วัตถุประสงค์">${esc(b.purpose)}<div class="muted" style="font-size:13px">${esc(b.type)} · ${esc(b.ppl)} คน</div></td><td data-l="ใบยืมอุปกรณ์">${b.loanNo?(S.loans.some(x=>x.id===b.loan)?`<a href="#" data-view="${esc(b.loan)}">${esc(b.loanNo)}</a>`:`<span class="muted" style="text-decoration:line-through">${esc(b.loanNo)}</span> <small class="muted">ยกเลิก</small>`):'<span class="muted">—</span>'}</td><td data-l="สถานะ">${bpill(b)}${b.cancel&&b.cancel.reason?`<div class="muted" style="font-size:12.5px">${esc(b.cancel.reason)}</div>`:''}</td><td class="rb-act">${bkActs(b)}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">ไม่มีการจอง</td></tr>';
  const over=(S.bookings||[]).filter(b=>['over','chk'].includes(bst(b))).length;const c=$('#rbCnt');if(c)c.textContent=canBook()&&over?over:''}
 ['#rbq','#rbs','#rbr'].forEach(s=>$(s).addEventListener(s==='#rbq'?'input':'change',renderRoomList));
-const bkRow=b=>[b.no,roomOf(b.room).name,toBE(b.d1),b.t1,toBE(b.d2),b.t2,fmtH(bHours(b)),b.name,b.dept,b.pos,b.tel,b.type,b.ppl,b.purpose,b.wo||'',(b.needs||[]).join(' / '),b.note||'',b.loanNo||'',b.staff,BST[bst(b)][0],b.done?b.done.cond:'',b.done?b.done.note:'',b.cancel?b.cancel.reason:''];
+const bkRow=b=>[b.no,roomOf(b.room).name,toBE(b.d1),b.t1,toBE(b.d2),b.t2,fmtH(bHours(b)),b.name,b.dept,b.pos,b.tel,b.type,b.ppl,b.purpose,b.wo||'',(b.needs||[]).join(' / '),b.note||'',b.loanNo||'',pN(b.staff,b.staffBy||b.createdBy),BST[bst(b)][0],b.done?b.done.cond:'',b.done?b.done.note:'',b.cancel?b.cancel.reason:''];
 const BK_HEAD=['เลขที่ใบจอง','ห้อง','วันที่เริ่ม','เวลาเริ่ม','วันที่สิ้นสุด','เวลาสิ้นสุด','ชั่วโมง','ผู้ขอใช้','หน่วยงาน','ตำแหน่ง','เบอร์ติดต่อ','ประเภทการใช้งาน','จำนวนผู้เข้าใช้','วัตถุประสงค์','เลขที่ใบงานแจ้งซ่อม','ระบบที่ต้องใช้','หมายเหตุ','ใบยืมอุปกรณ์','ผู้บันทึก','สถานะ','สภาพห้องหลังใช้','หมายเหตุคืนห้อง','เหตุผลยกเลิก'];
 const csvOut=(name,rows)=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';saveFile(name,'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')};
 $('#rbCsv').addEventListener('click',()=>csvOut('ทะเบียนการจองห้อง_'+today()+'.csv',[BK_HEAD,...rbFiltered().map(bkRow)]));
@@ -857,12 +857,12 @@ function bookHTML(b){const f=(v,c)=>`<span class="f${c?' c':''}">${esc(v)}</span
  ${b.note?`<div class="l">หมายเหตุ ${f(b.note)}</div>`:''}
  <div class="l pp">อุปกรณ์ที่ยืมใช้ในห้อง${b.loanNo?' (ใบยืมเลขที่ '+esc(b.loanNo)+')':''}</div>${eq}
  <div class="ft"><p class="pl">ผู้ขอใช้รับทราบและจะปฏิบัติตามข้อปฏิบัติการใช้ห้อง ได้แก่ สวมอุปกรณ์ป้องกันส่วนบุคคล (PPE) ตามลักษณะงาน ใช้เครื่องมือตามคู่มือ ดูแลความสะอาด และคืนห้องในสภาพเรียบร้อยตามเวลาที่จอง หากเกิดความเสียหายจากการใช้งาน ผู้ขอใช้จะรับผิดชอบตามระเบียบของบริษัท</p>
- ${sig(b.name,'ผู้ขอใช้ห้อง',b.staff,'ผู้บันทึกการจอง')}
+ ${sig(b.name,'ผู้ขอใช้ห้อง',pN(b.staff,b.staffBy||b.createdBy),'ผู้บันทึกการจอง')}
  <div class="box"><h5>รายละเอียดการคืนห้อง</h5>
   <div class="two"><div class="l">วันที่ ${f(d.date?thLong(d.date):'',1)}</div><div class="l">เวลา ${f(d.time?d.time+' น.':'',1)}</div></div>
   <div class="l">สภาพห้องหลังใช้งาน ${f(d.cond||'')}</div>
-  ${sig(b.name,'ผู้คืนห้อง',d.staff||'','ผู้รับคืนห้อง')}
-  ${d.note||b.cancel?`<p class="nt">หมายเหตุ: ${esc([d.note,b.cancel?'ยกเลิกการจองเมื่อ '+thDT(b.cancel.at)+' โดย '+b.cancel.staff+(b.cancel.reason?' — '+b.cancel.reason:''):''].filter(Boolean).join(' · '))}</p>`:''}
+  ${sig(b.name,'ผู้คืนห้อง',pN(d.staff,d.by),'ผู้รับคืนห้อง')}
+  ${d.note||b.cancel?`<p class="nt">หมายเหตุ: ${esc([d.note,b.cancel?'ยกเลิกการจองเมื่อ '+thDT(b.cancel.at)+' โดย '+pN(b.cancel.staff,b.cancel.by)+(b.cancel.reason?' — '+b.cancel.reason:''):''].filter(Boolean).join(' · '))}</p>`:''}
  </div></div>`}
 function openBook(id){const b=(S.bookings||[]).find(x=>x.id===id);if(!b)return;curDoc={no:b.no,_b:b};$('#dTitle').textContent='ใบจองใช้ห้อง '+b.no;$('#paper').innerHTML=bookHTML(b);try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}}
 
@@ -935,7 +935,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rq-c
 function rqvRows(){const q=($('#rqq').value||'').trim().toLowerCase(),st=$('#rqs').value,k=$('#rqk').value;
  return [...(S.reqs||[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))).filter(r=>(!st||r.status===st)&&(!k||r.kind===k)&&(!q||[r.name,r.byName,r.dept,r.purpose,rqNo(r)].join(' ').toLowerCase().includes(q)))}
 function renderUReqs(){const tb=$('#rqvList');if(!tb)return;const L=rqvRows();$('#rqvCount').textContent=L.length+' รายการ';
- tb.innerHTML=L.length?L.map(r=>`<tr><td data-l="คำขอ" class="mono">${rqNo(r)}<div class="muted" style="font-size:12.5px">${esc(thDT(r.at))}</div></td><td data-l="ประเภท">${rqKind(r)}${r.kind==='room'?`<div class="muted" style="font-size:13px">${esc(roomOf(r.room).name)}</div>`:''}</td><td data-l="ผู้ขอ">${esc(r.name)}<div class="muted" style="font-size:13px">${esc(r.dept)}</div></td><td data-l="วันเวลา">${esc(rqWhen(r))}</td><td data-l="รายละเอียด">${esc(r.purpose)}${(r.lines||[]).length?`<div class="muted" style="font-size:13px">${esc(rqItems(r))}</div>`:''}</td><td data-l="สถานะ">${rqPill(r)}${r.decision&&r.decision.staff?`<div class="muted" style="font-size:12.5px">${esc(r.decision.staff)}</div>`:''}</td><td>${r.status==='pending'&&isStaff()?`<button class="btn r s" data-rv="${esc(r.id)}">พิจารณา</button>`:`<button class="btn g s" data-rv="${esc(r.id)}">ดู</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">ไม่มีคำขอ</td></tr>'}
+ tb.innerHTML=L.length?L.map(r=>`<tr><td data-l="คำขอ" class="mono">${rqNo(r)}<div class="muted" style="font-size:12.5px">${esc(thDT(r.at))}</div></td><td data-l="ประเภท">${rqKind(r)}${r.kind==='room'?`<div class="muted" style="font-size:13px">${esc(roomOf(r.room).name)}</div>`:''}</td><td data-l="ผู้ขอ">${esc(r.name)}<div class="muted" style="font-size:13px">${esc(r.dept)}</div></td><td data-l="วันเวลา">${esc(rqWhen(r))}</td><td data-l="รายละเอียด">${esc(r.purpose)}${(r.lines||[]).length?`<div class="muted" style="font-size:13px">${esc(rqItems(r))}</div>`:''}</td><td data-l="สถานะ">${rqPill(r)}${r.decision&&r.decision.staff?`<div class="muted" style="font-size:12.5px">${esc(pN(r.decision.staff,r.decision.by))}</div>`:''}</td><td>${r.status==='pending'&&isStaff()?`<button class="btn r s" data-rv="${esc(r.id)}">พิจารณา</button>`:`<button class="btn g s" data-rv="${esc(r.id)}">ดู</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">ไม่มีคำขอ</td></tr>'}
 ['#rqq','#rqs','#rqk'].forEach(s=>$(s).addEventListener(s==='#rqq'?'input':'change',renderUReqs));
 document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href="#reqs"]');if(!a)return;$('#rqk').value=a.dataset.rqk||'';$('#rqs').value='pending';renderUReqs()});
 function renderOvReq(){const box=$('#ovReq');if(!box)return;const P=(S.reqs||[]).filter(r=>r.status==='pending');const show=isStaff()&&P.length>0;box.hidden=!show;
@@ -957,7 +957,7 @@ function openRv(id){const r=(S.reqs||[]).find(x=>x.id===id);if(!r)return;RV=r;AV
   <div class="w"><span class="muted">วัตถุประสงค์</span>${esc(r.purpose)}</div>${r.wo?`<div><span class="muted">เลขที่ใบงานแจ้งซ่อม</span>${esc(r.wo)}</div>`:''}${r.note?`<div class="w"><span class="muted">หมายเหตุ</span>${esc(r.note)}</div>`:''}</div>
   ${roomTxt}
   ${lines?`<h3 class="rv-h">อุปกรณ์ที่ขอ${pend?' <small class="muted">(ติ๊กออกได้ถ้าไม่อนุมัติบางรายการ)</small>':''}</h3><table class="rv-t"><tbody>${lines}</tbody></table>`:''}
-  ${r.decision?`<p class="mrq-n ${r.status==='rejected'?'bad':''}">${r.status==='approved'?'อนุมัติ':'ไม่อนุมัติ'}โดย ${esc(r.decision.staff)} เมื่อ ${esc(thDT(r.decision.at))}${r.decision.reason?' — '+esc(r.decision.reason):''}</p>`:''}
+  ${r.decision?`<p class="mrq-n ${r.status==='rejected'?'bad':''}">${r.status==='approved'?'อนุมัติ':'ไม่อนุมัติ'}โดย ${esc(pN(r.decision.staff,r.decision.by))} เมื่อ ${esc(thDT(r.decision.at))}${r.decision.reason?' — '+esc(r.decision.reason):''}</p>`:''}
   ${pend?`<label class="rv-why"><span class="lbl">เหตุผล (จำเป็นเมื่อไม่อนุมัติ)</span><input id="rv_why" autocomplete="off"></label><p class="err" id="rvErr"></p>
   <div class="actions"><button class="btn r" id="rvOk" type="button">อนุมัติ</button><button class="btn r dng" id="rvNo" type="button">ไม่อนุมัติ</button></div>`:''}`;
  try{$('#rvdlg').showModal()}catch(e){$('#rvdlg').setAttribute('open','')}}
@@ -1192,6 +1192,7 @@ $('#accAdd').addEventListener('click',()=>{const em=$('#accEmail').value.trim().
  if(!rolesOk){toast('ต้อง Publish กฎ Firestore ฉบับล่าสุดก่อน');return}const r=$('#accRole').value,wm=$('#accMail').checked,nm=$('#accName').value.trim();$('#accEmail').value='';$('#accName').value='';setRole(em,r,`เพิ่ม ${nm?nm+' ('+em+')':em} เป็น${ROLE_TH[r]}`,nm).then(async ok=>{if(!ok||!wm||!CFG.mailUrl)return;const res=await mail('welcome',{email:em,name:nm});toast(res.ok?'ส่งอีเมลแจ้ง '+em+' แล้ว':'ส่งอีเมลไม่สำเร็จ: '+(res.error||''));if(res.ok)audit('ส่งอีเมลต้อนรับ '+em)})});
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-accrole]');if(!t)return;const em=t.dataset.accrole;
  if(em===me()&&t.value!=='admin'&&!OWN.includes(me())){toast('เปลี่ยนสิทธิ์ของตัวเองไม่ได้');t.value=ROLES[em];return}setRole(em,t.value,`เปลี่ยน ${em} เป็น${ROLE_TH[t.value]}`)});
+function pN(name,by){return (by&&NAMES[by])||(name&&NAMES[name])||name||''}
 function myName(){if(mode!=='fb')return 'ผู้ใช้ทดลอง (โหมดสาธิต)';return (NAMES[me()]||'').trim()||(user&&user.displayName)||me()}
 function setSelfStaff(){const e=$('#b_staff');if(!e)return;const n=myName();if(e.value!==n)e.value=n;e.title='ล็อกเป็นชื่อผู้ที่ล็อกอินอยู่: '+n+(mode==='fb'?' ('+me()+')':'')}
 function saveName(t){const em=t.dataset.accname,v=t.value.trim();if(v===(NAMES[em]||''))return;if(!isAdm()){toast('เฉพาะผู้ดูแลระบบ');t.value=NAMES[em]||'';return}
