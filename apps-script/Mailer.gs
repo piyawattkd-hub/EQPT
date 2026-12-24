@@ -19,7 +19,7 @@ const CFG = {
   replyTo: 'piyawat.tkd@gmail.com',           // ตอบกลับถึงผู้ดูแลตัวจริง
   org: 'บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด · ฝ่ายบริหารอสังหาริมทรัพย์ · ส่วนบริหารคลังสินค้า'
 };
-const ROLE_TH = { manager: 'ผู้จัดการ', staff: 'เจ้าหน้าที่ส่วนคลังสินค้า', admin: 'ผู้ดูแลระบบ' };
+const ROLE_TH = { req: 'ผู้ขอใช้', manager: 'ผู้จัดการ', staff: 'เจ้าหน้าที่ส่วนคลังสินค้า', admin: 'ผู้ดูแลระบบ' };
 
 /** รันครั้งแรกเพื่ออนุญาตสิทธิ์ Gmail และสร้างป้ายกำกับ */
 function setup() {
@@ -36,6 +36,9 @@ function doPost(e) {
     if (req.action === 'welcome') return json_(welcome_(caller, req));
     if (req.action === 'request') return json_(request_(caller));
     if (req.action === 'quota') return json_(quota_(caller));
+    if (req.action === 'newreq') return json_(newreq_(caller, req));
+    if (req.action === 'reqresult') return json_(reqresult_(caller, req));
+    if (req.action === 'roomret') return json_(roomret_(caller, req));
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -99,6 +102,77 @@ function request_(caller) {
       button_(CFG.appUrl + '#users', 'เปิดหน้าจัดการผู้ใช้'));
   send_(CFG.notifyTo.join(','), subject, html);
   return { ok: true, notified: true };
+}
+
+/* ---------- คำขอยืมอุปกรณ์ / ใช้ห้อง ---------- */
+function fsDoc_(path, token) {
+  const url = 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/' + path;
+  const r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return null;
+  return val_({ mapValue: { fields: JSON.parse(r.getContentText()).fields || {} } });
+}
+function val_(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(val_);
+  if ('mapValue' in v) { const o = {}, f = v.mapValue.fields || {}; Object.keys(f).forEach(k => o[k] = val_(f[k])); return o; }
+  return null;
+}
+function safeId_(s) { s = String(s || ''); if (!/^[A-Za-z0-9_-]{1,40}$/.test(s)) throw new Error('รหัสไม่ถูกต้อง'); return s; }
+function staffList_(token) {
+  const m = fsDoc_('master/lists', token) || {};
+  const L = (m.notify || []).filter(e => /^[^@\s]+@[^@\s]+$/.test(String(e)));
+  return L.length ? L : CFG.notifyTo;
+}
+const KIND_TH = { loan: 'ขอยืมอุปกรณ์', room: 'ขอใช้ห้อง' };
+function reqRows_(r) {
+  const rows = [['ผู้ขอ', r.name + (r.dept ? ' · ' + r.dept : '')], ['เบอร์ติดต่อ', r.tel || '-']];
+  if (r.kind === 'room') rows.push(['วันเวลา', r.d1 + ' ' + r.t1 + ' – ' + r.d2 + ' ' + r.t2 + ' น.']);
+  else rows.push(['ยืม – คืน', r.date + ' – ' + r.due]);
+  rows.push(['วัตถุประสงค์', r.purpose || '-']);
+  if ((r.lines || []).length) rows.push(['อุปกรณ์', r.lines.length + ' รายการ']);
+  return '<table style="border-collapse:collapse;font-size:14px;margin:8px 0">' + rows.map(x => '<tr><td style="padding:3px 14px 3px 0;color:#5a6878;white-space:nowrap">' + esc_(x[0]) + '</td><td style="padding:3px 0">' + esc_(x[1]) + '</td></tr>').join('') + '</table>';
+}
+/** ผู้ขอส่งคำขอใหม่ → แจ้งเจ้าหน้าที่ส่วนคลังสินค้า */
+function newreq_(caller, req) {
+  const r = fsDoc_('reqs/' + safeId_(req.id), caller.token);
+  if (!r || r.by !== caller.email || r.status !== 'pending') throw new Error('ไม่พบคำขอ');
+  const no = '#' + String(req.id).slice(-5).toUpperCase();
+  send_(staffList_(caller.token).join(','), 'มีคำขอใหม่: ' + KIND_TH[r.kind] + ' ' + no + ' จาก ' + (r.name || caller.email),
+    box_('มีคำขอใหม่รออนุมัติ', '<p>' + esc_(KIND_TH[r.kind]) + ' <b>' + esc_(no) + '</b></p>' + reqRows_(r) +
+      button_(CFG.appUrl + '#reqs', 'เปิดหน้าพิจารณาคำขอ')));
+  return { ok: true };
+}
+/** เจ้าหน้าที่อนุมัติ/ไม่อนุมัติ → แจ้งผู้ขอ */
+function reqresult_(caller, req) {
+  const role = roleOf_(caller.email, caller.token);
+  if (role !== 'staff' && role !== 'admin') throw new Error('เฉพาะเจ้าหน้าที่');
+  const r = fsDoc_('reqs/' + safeId_(req.id), caller.token);
+  if (!r || (r.status !== 'approved' && r.status !== 'rejected')) throw new Error('คำขอยังไม่ได้พิจารณา');
+  const no = '#' + String(req.id).slice(-5).toUpperCase(), ok = r.status === 'approved', d = r.decision || {};
+  let body = '<p>' + esc_(KIND_TH[r.kind]) + ' <b>' + esc_(no) + '</b> ' + (ok ? '<b style="color:#0f7a43">ได้รับการอนุมัติแล้ว</b>' : '<b style="color:#c4241a">ไม่ได้รับการอนุมัติ</b>') + '</p>' + reqRows_(r);
+  if (ok) {
+    if (r.bookingNo) body += '<p>เลขที่ใบจองห้อง: <b>' + esc_(r.bookingNo) + '</b> · ใช้ห้องเสร็จแล้ว กด "แจ้งคืนห้อง" ในหน้าคำขอของฉัน</p>';
+    if (r.loanNo) body += '<p>เลขที่ใบยืม: <b>' + esc_(r.loanNo) + '</b> · กรุณามารับอุปกรณ์และลงนามที่ส่วนบริหารคลังสินค้า และคืนอุปกรณ์กับเจ้าหน้าที่</p>';
+  } else body += '<p>เหตุผล: ' + esc_(d.reason || '-') + '</p>';
+  body += '<p style="color:#5a6878;font-size:13px">พิจารณาโดย ' + esc_(d.staff || caller.email) + '</p>' + button_(CFG.appUrl + '#myreq', 'ดูคำขอของฉัน');
+  send_(r.by, (ok ? 'อนุมัติแล้ว: ' : 'ไม่อนุมัติ: ') + KIND_TH[r.kind] + ' ' + no, box_(ok ? 'คำขอได้รับการอนุมัติ' : 'คำขอไม่ได้รับการอนุมัติ', body));
+  return { ok: true };
+}
+/** ผู้ขอแจ้งคืนห้อง → แจ้งเจ้าหน้าที่ให้ตรวจรับ */
+function roomret_(caller, req) {
+  const b = fsDoc_('bookings/' + safeId_(req.id), caller.token);
+  if (!b || b.reqBy !== caller.email || !b.retReq) throw new Error('ไม่พบการแจ้งคืนห้อง');
+  const rr = b.retReq;
+  send_(staffList_(caller.token).join(','), 'แจ้งคืนห้อง ' + b.no + ' — รอตรวจรับห้อง',
+    box_('ผู้ใช้แจ้งคืนห้องแล้ว', '<p>ใบจอง <b>' + esc_(b.no) + '</b> · ' + esc_(b.name) + ' (' + esc_(b.dept || '') + ')</p>' +
+      '<p>สภาพที่ผู้ใช้แจ้ง: <b>' + esc_(rr.cond || '-') + '</b>' + (rr.note ? ' — ' + esc_(rr.note) : '') + '</p>' +
+      '<p>กรุณาตรวจสอบห้อง แล้วกด "ตรวจรับห้อง" ในระบบ</p>' + button_(CFG.appUrl + '#rlist', 'เปิดทะเบียนการจอง')));
+  return { ok: true };
 }
 
 /* ---------- auth ---------- */

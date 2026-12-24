@@ -1,6 +1,7 @@
 rules_version = '2';
 // กฎความปลอดภัย Firestore — ระบบยืม-คืนอุปกรณ์ EQPT (ฉบับแยกสิทธิ์ + ป้องกันการปลอมผู้ทำรายการ)
-// บทบาทเก็บที่ roles/{อีเมลตัวพิมพ์เล็ก} = { role: 'manager' | 'staff' | 'admin' }
+// บทบาทเก็บที่ roles/{อีเมลตัวพิมพ์เล็ก} = { role: 'req' | 'manager' | 'staff' | 'admin' }
+//   req = ผู้ขอใช้ : ส่งคำขอยืมอุปกรณ์/ใช้ห้อง ยกเลิกคำขอของตัวเอง และแจ้งคืนห้องของตัวเอง
 //   manager = ผู้จัดการ : ดูข้อมูลและรายงานได้อย่างเดียว (แก้ไขอะไรไม่ได้)
 //   staff = เจ้าหน้าที่ส่วนคลังสินค้า : + แก้ทะเบียนอุปกรณ์ ส่งซ่อม ตัดจำหน่าย
 //   admin = ผู้ดูแลระบบ : + จัดการผู้ใช้ สำรอง/กู้คืน
@@ -17,6 +18,8 @@ service cloud.firestore {
     // ยกเลิกบทบาท 'ผู้ใช้ทั่วไป' แล้ว — ผู้ออกใบยืม/รับคืนได้ คือ เจ้าหน้าที่ส่วนคลังสินค้า และผู้ดูแลระบบ
     function isUser()  { return isStaff(); }
     function isReader() { return isUser() || (hasRole() && role() == 'manager'); }
+    function isReq() { return hasRole() && role() == 'req'; }
+    function isMember() { return isReader() || isReq(); }
     // ทุกการแก้ไขต้องประทับอีเมลของผู้ทำรายการจริง (ปลอมเป็นคนอื่นไม่ได้)
     function stamped() { return request.resource.data.get('updatedBy', '') == email(); }
     function keepsCreator() { return request.resource.data.get('createdBy', '') == resource.data.get('createdBy', ''); }
@@ -25,14 +28,14 @@ service cloud.firestore {
     match /config/{id} { allow read, write: if isAdmin(); }
 
     match /items/{id} {
-      allow read: if isReader();
+      allow read: if isMember();
       allow create: if isAdmin() || (isStaff() && stamped());
       allow delete: if isStaff();
       allow update: if isAdmin() || (isStaff() && stamped())
         || (isUser() && stamped() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cond', 'status', 'updatedBy', 'updatedAt']));
     }
     match /loans/{id} {
-      allow read: if isReader();
+      allow read: if isMember();
       // ผู้ส่งมอบต้องเป็นผู้ที่ล็อกอินอยู่จริง (staffBy = อีเมลตัวเอง) — ผู้ดูแลระบบยกเว้นเพื่อการกู้คืนข้อมูล
       allow create: if isAdmin() || (isUser() && request.resource.data.get('createdBy', '') == email() && request.resource.data.get('staffBy', '') == email());
       allow update: if isAdmin() || (isUser() && stamped() && keepsCreator());
@@ -40,19 +43,24 @@ service cloud.firestore {
     }
     // การจองห้อง Workshop: ไม่มีขั้นอนุมัติ — ผู้บันทึกต้องเป็นผู้ที่ล็อกอินอยู่จริง (staffBy = อีเมลตัวเอง)
     match /bookings/{id} {
-      allow read: if isReader();
+      allow read: if isMember();
       allow create: if isAdmin() || (isUser() && request.resource.data.get('createdBy', '') == email() && request.resource.data.get('staffBy', '') == email());
-      allow update: if isAdmin() || (isUser() && stamped() && keepsCreator());
+      // ผู้ขอใช้แจ้งคืนห้องของตัวเองได้ครั้งเดียว (เพิ่มได้เฉพาะ retReq) — เจ้าหน้าที่เป็นผู้ตรวจรับ
+      allow update: if isAdmin() || (isUser() && stamped() && keepsCreator())
+        || (isReq() && stamped() && resource.data.get('reqBy', '') == email() && resource.data.get('retReq', null) == null
+            && resource.data.get('done', null) == null && resource.data.get('cancel', null) == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['retReq', 'updatedBy', 'updatedAt'])
+            && request.resource.data.retReq.by == email());
       allow delete: if isAdmin();
     }
     match /dmg/{id} {
-      allow read: if isReader();
+      allow read: if isMember();
       allow create: if isAdmin() || (isUser() && stamped());
       allow update: if isAdmin() || (isStaff() && stamped());
       allow delete: if isStaff();
     }
     match /meta/{id}  {
-      allow read: if isReader();
+      allow read: if isMember();
       // meta/state = เลขที่เอกสาร (ผู้ใช้ทุกคนอัปเดตได้) · meta/backup = เวลาสำรองข้อมูลล่าสุด (เฉพาะผู้ดูแล)
       allow write: if (id != 'backup' && isUser() && request.resource.data.keys().hasOnly(['seq', 'updatedBy', 'updatedAt']))
         || (id == 'backup' && isAdmin() && request.resource.data.keys().hasOnly(['at', 'by', 'counts']) && request.resource.data.by == email());
@@ -60,16 +68,16 @@ service cloud.firestore {
     // Master Data (หน่วยงาน เจ้าหน้าที่ หมวด ประเภทพลังงาน): ทุกคนอ่านได้ · เจ้าหน้าที่ส่วนคลังสินค้า/ผู้ดูแลแก้ไข
     // ป้าย "ใหม่" ที่เปิดดูแล้ว — ผู้ใช้แต่ละคนอ่าน/เขียนได้เฉพาะของตัวเอง
     match /seen/{em} {
-      allow read: if isReader() && em == email();
-      allow write: if isReader() && em == email() && request.resource.data.keys().hasOnly(['dmg', 'rq', 'at'])
+      allow read: if isMember() && em == email();
+      allow write: if isMember() && em == email() && request.resource.data.keys().hasOnly(['dmg', 'rq', 'at'])
         && request.resource.data.dmg is list && request.resource.data.dmg.size() <= 500
         && request.resource.data.rq is list && request.resource.data.rq.size() <= 500;
     }
-    match /master/{id} { allow read: if isReader(); allow write: if isAdmin() || (isStaff() && stamped()); }
+    match /master/{id} { allow read: if isMember(); allow write: if isAdmin() || (isStaff() && stamped()); }
     // สถานะออนไลน์ (heartbeat ทุก 1 นาที) และประวัติการเข้าสู่ระบบ — ผู้ดูแลระบบอ่านได้เท่านั้น ผู้ใช้เขียนได้เฉพาะของตัวเอง
     match /presence/{id} {
       allow read: if isAdmin();
-      allow write: if isReader() && id == email()
+      allow write: if isMember() && id == email()
         && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'since', 'state', 'page', 'device'])
         && request.resource.data.email == email()
         && request.resource.data.name is string && request.resource.data.name.size() <= 100
@@ -79,7 +87,7 @@ service cloud.firestore {
     }
     match /logins/{id} {
       allow read, delete: if isAdmin();
-      allow create: if isReader() && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'device'])
+      allow create: if isMember() && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'device'])
         && request.resource.data.email == email() && request.resource.data.device is string && request.resource.data.device.size() <= 80;
     }
     // คำขอเข้าใช้งาน: ผู้ที่ล็อกอินแต่ยังไม่มีสิทธิ์ บันทึกคำขอของตัวเองได้เท่านั้น ผู้ดูแลอ่าน/ลบ
@@ -91,6 +99,19 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 100
         && request.resource.data.at is string && request.resource.data.at.size() <= 40
         && request.resource.data.count is int && request.resource.data.count <= 100000;
+    }
+    // คำขอจากผู้ขอใช้ (ยืมอุปกรณ์ / ใช้ห้อง): ผู้ขอสร้างของตัวเองในสถานะรออนุมัติ และยกเลิกได้เฉพาะตอนยังรออนุมัติ
+    // เจ้าหน้าที่ส่วนคลังสินค้าเป็นผู้อนุมัติ/ไม่อนุมัติ · ทุกบทบาทอ่านได้ (ใช้ตรวจช่วงเวลา/อุปกรณ์ที่ถูกกันไว้)
+    match /reqs/{id} {
+      allow read: if isMember();
+      allow create: if (isReq() || isStaff()) && request.resource.data.get('by', '') == email() && request.resource.data.get('createdBy', '') == email()
+        && request.resource.data.get('status', '') == 'pending' && request.resource.data.kind in ['loan', 'room']
+        && request.resource.data.get('decision', null) == null;
+      allow update: if (isStaff() && stamped() && request.resource.data.by == resource.data.by)
+        || (resource.data.by == email() && resource.data.status == 'pending' && stamped()
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancel', 'updatedBy', 'updatedAt']));
+      allow delete: if isAdmin();
     }
     match /audit/{id} { allow read: if isAdmin(); allow create: if isUser() && request.resource.data.get('by', '') == email(); }
   }
