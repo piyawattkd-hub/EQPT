@@ -11,7 +11,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sarabun:wght@400;700&family=Anuphan:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=47">
+<link rel="stylesheet" href="assets/style.css?v=48">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -32,6 +32,8 @@
  <div class="kpis" id="kpis"></div>
  <div class="sec-h" style="margin:-8px 0 10px"><h2>สถานะอุปกรณ์</h2><span class="muted" style="font-size:13.5px">เรียงตามระดับความรุนแรง · คลิกเพื่อดูรายการ</span></div>
  <div class="sts" id="stTiles"></div>
+ <div class="sec-h" style="margin:22px 0 10px"><h2>สถานะห้อง Workshop</h2><a href="#rcal" class="muted" style="font-size:13.5px">ดูปฏิทินห้อง →</a></div>
+ <div class="rms" id="rmStat"></div>
  <p class="sample" id="sampleNote">ทะเบียนอุปกรณ์เป็นข้อมูลจริงจากไฟล์นำเข้า ส่วนใบยืมเป็นข้อมูลตัวอย่าง — <button class="btn g s" id="clearSample">ล้างใบยืมตัวอย่าง</button></p>
  <div class="ov-row">
   <div class="panel dn-card"><div class="sec-h"><h2>สัดส่วนตามหมวดทรัพย์สิน</h2><span class="muted dn-note">ชี้เพื่อดูรายละเอียด · คลิกเพื่อดูรายการ</span></div><div class="dn" id="dnCat"></div></div>
@@ -61,7 +63,7 @@
   <div class="full">
    <span class="lbl">รายการอุปกรณ์ — เลือกจากทะเบียนอุปกรณ์ จัดกลุ่มตามหมวดทรัพย์สิน</span>
    <table class="lines"><tbody id="bLines"></tbody></table>
-   <button type="button" class="btn g s" id="addLine">+ เพิ่มรายการ</button>
+   <button type="button" class="btn g s" id="addLine">+ เพิ่มรายการ</button> <button type="button" class="btn s scan-b" data-scan="#bLines"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-3px;margin-right:4px"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>สแกน QR</button>
   </div>
   <label class="full"><span class="lbl">เจ้าหน้าที่ผู้ส่งมอบ <small class="lock-n">🔒 ผู้ที่ล็อกอินอยู่</small></span><input id="b_staff" class="locked" readonly tabindex="-1" aria-readonly="true" autocomplete="off"></label>
   <p class="full hint">ข้าพเจ้าขอรับรองว่าจะดูแลรักษาอุปกรณ์ที่ยืมเป็นอย่างดี โดยหากมีความเสียหายใดๆ หรือมีการสูญหายเกิดขึ้น ข้าพเจ้าจะขอรับผิดชอบทั้งหมดทุกกรณี</p>
@@ -73,7 +75,7 @@
 <section class="v" id="v-return">
  <div class="grid2">
   <div>
-   <div class="sec-h"><h2>ใบยืมที่ยังไม่คืน</h2></div>
+   <div class="sec-h"><h2>ใบยืมที่ยังไม่คืน</h2><button type="button" class="btn s scan-b" id="scanRet"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-3px;margin-right:4px"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>สแกนรับคืน</button></div>
    <table class="stack"><thead><tr><th>เลขที่</th><th>ผู้ยืม</th><th>กำหนดคืน</th><th>สถานะ</th><th></th></tr></thead><tbody id="retList"></tbody></table>
   </div>
   <div class="panel" id="retPanel"><p class="muted">เลือกใบยืมทางซ้ายเพื่อบันทึกการรับคืน</p></div>
@@ -98,7 +100,7 @@
   <select id="icf" aria-label="หมวดทรัพย์สิน"></select>
   <select id="ief" aria-label="ประเภทพลังงาน"></select>
   <select id="isf" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option>พร้อมให้ยืม</option><option>ถูกยืม</option><option>ชำรุด</option><option>ส่งซ่อม</option><option>งดให้ยืม</option><option>สูญหาย</option><option>จำหน่ายแล้ว</option></select>
-  <button class="btn" type="button" id="iAdd">+ เพิ่มอุปกรณ์</button>
+  <button class="btn g" type="button" id="iQr"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-3px;margin-right:4px"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>พิมพ์ QR</button> <button class="btn" type="button" id="iAdd">+ เพิ่มอุปกรณ์</button>
  </div>
  <div class="panel" id="iPanel" style="display:none;margin-bottom:18px">
    <div class="sec-h"><h2 id="iTitle">เพิ่มอุปกรณ์</h2></div>
@@ -137,32 +139,32 @@
  <form autocomplete="off" id="fRoom" class="form" novalidate>
   <p class="full reqnote">ช่องที่มีเครื่องหมาย <b>*</b> จำเป็นต้องกรอก</p>
   <h3 class="full fh">ห้องและเวลา</h3>
-  <label class="full"><span class="lbl">ห้อง</span><select id="r_room" required></select></label>
-  <label><span class="lbl">วันที่เริ่มใช้ (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="r_d1" required autocomplete="off"></label>
-  <label><span class="lbl">เวลาเริ่ม</span><input type="time" id="r_t1" required step="300" autocomplete="off"></label>
-  <label><span class="lbl">วันที่สิ้นสุด (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="r_d2" required autocomplete="off"></label>
-  <label><span class="lbl">เวลาสิ้นสุด</span><input type="time" id="r_t2" required step="300" autocomplete="off"></label>
-  <div class="full rconf" id="rConf" aria-live="polite"></div>
+  <label class="full"><span class="lbl">ห้อง</span><select id="bk_room" required></select></label>
+  <label><span class="lbl">วันที่เริ่มใช้ (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="bk_d1" required autocomplete="off"></label>
+  <label><span class="lbl">เวลาเริ่ม</span><input type="time" id="bk_t1" required step="300" autocomplete="off"></label>
+  <label><span class="lbl">วันที่สิ้นสุด (วว/ดด/ปปปป พ.ศ.)</span><input type="date" id="bk_d2" required autocomplete="off"></label>
+  <label><span class="lbl">เวลาสิ้นสุด</span><input type="time" id="bk_t2" required step="300" autocomplete="off"></label>
+  <div class="full rconf" id="bkConf" aria-live="polite"></div>
   <h3 class="full fh">ผู้ขอใช้ห้อง</h3>
-  <label><span class="lbl">ชื่อ-สกุล</span><input id="r_name" required autocomplete="off"></label>
-  <label><span class="lbl">หน่วยงาน</span><input id="r_dept" list="depts" required autocomplete="off"></label>
-  <label><span class="lbl">ตำแหน่ง</span><input id="r_pos" autocomplete="off"></label>
-  <label><span class="lbl">เบอร์ติดต่อ</span><input id="r_tel" inputmode="tel" required autocomplete="off"></label>
+  <label><span class="lbl">ชื่อ-สกุล</span><input id="bk_name" required autocomplete="off"></label>
+  <label><span class="lbl">หน่วยงาน</span><input id="bk_dept" list="depts" required autocomplete="off"></label>
+  <label><span class="lbl">ตำแหน่ง</span><input id="bk_pos" autocomplete="off"></label>
+  <label><span class="lbl">เบอร์ติดต่อ</span><input id="bk_tel" inputmode="tel" required autocomplete="off"></label>
   <h3 class="full fh">รายละเอียดการใช้งาน</h3>
-  <label><span class="lbl">ประเภทการใช้งาน</span><select id="r_type" required></select></label>
-  <label><span class="lbl">จำนวนผู้เข้าใช้ (คน)</span><input id="r_ppl" type="number" min="1" value="1" required autocomplete="off"></label>
-  <label class="full"><span class="lbl">วัตถุประสงค์ / รายละเอียดงาน</span><input id="r_purpose" required placeholder="เช่น ซ่อมปั๊มน้ำอาคาร A ชั้น 2" autocomplete="off"></label>
-  <label class="full"><span class="lbl">เลขที่ใบงานในระบบแจ้งซ่อม</span><input id="r_wo" placeholder="เช่น WO-2569-00123" autocomplete="off"></label>
+  <label><span class="lbl">ประเภทการใช้งาน</span><select id="bk_type" required></select></label>
+  <label><span class="lbl">จำนวนผู้เข้าใช้ (คน)</span><input id="bk_ppl" type="number" min="1" value="1" required autocomplete="off"></label>
+  <label class="full"><span class="lbl">วัตถุประสงค์ / รายละเอียดงาน</span><input id="bk_purpose" required placeholder="เช่น ซ่อมปั๊มน้ำอาคาร A ชั้น 2" autocomplete="off"></label>
+  <label class="full"><span class="lbl">เลขที่ใบงานในระบบแจ้งซ่อม</span><input id="bk_wo" placeholder="เช่น WO-2569-00123" autocomplete="off"></label>
   <div class="full"><span class="lbl">ระบบที่ต้องใช้ในห้อง</span><div class="rneeds" id="rNeeds"></div></div>
-  <label class="full"><span class="lbl">หมายเหตุ</span><input id="r_note" autocomplete="off"></label>
+  <label class="full"><span class="lbl">หมายเหตุ</span><input id="bk_note" autocomplete="off"></label>
   <div class="full">
    <span class="lbl">ยืมอุปกรณ์ไปใช้ในห้อง (ถ้ามี) — ระบบออกใบยืมให้อัตโนมัติ ครบกำหนดคืนวันสิ้นสุดการจอง</span>
-   <table class="lines"><tbody id="rLines"></tbody></table>
-   <button type="button" class="btn g s" id="rAddLine">+ เพิ่มรายการ</button>
+   <table class="lines"><tbody id="bkLines"></tbody></table>
+   <button type="button" class="btn g s" id="rAddLine">+ เพิ่มรายการ</button> <button type="button" class="btn s scan-b" data-scan="#bkLines"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-3px;margin-right:4px"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>สแกน QR</button>
   </div>
-  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้บันทึก <small class="lock-n">🔒 ผู้ที่ล็อกอินอยู่</small></span><input id="r_staff" class="locked" readonly tabindex="-1" aria-readonly="true" autocomplete="off"></label>
-  <label class="full rack"><input type="checkbox" id="r_ack" required><span>ผู้ขอใช้รับทราบข้อปฏิบัติ: สวมอุปกรณ์ป้องกันส่วนบุคคล (PPE) ตามลักษณะงาน ใช้เครื่องมือตามคู่มือ ดูแลความสะอาด และคืนห้องในสภาพเรียบร้อยตามเวลาที่จอง</span></label>
-  <p class="err full" id="rErr" role="alert"></p>
+  <label class="full"><span class="lbl">เจ้าหน้าที่ผู้บันทึก <small class="lock-n">🔒 ผู้ที่ล็อกอินอยู่</small></span><input id="bk_staff" class="locked" readonly tabindex="-1" aria-readonly="true" autocomplete="off"></label>
+  <label class="full rack"><input type="checkbox" id="bk_ack" required><span>ผู้ขอใช้รับทราบข้อปฏิบัติ: สวมอุปกรณ์ป้องกันส่วนบุคคล (PPE) ตามลักษณะงาน ใช้เครื่องมือตามคู่มือ ดูแลความสะอาด และคืนห้องในสภาพเรียบร้อยตามเวลาที่จอง</span></label>
+  <p class="err full" id="bkErr" role="alert"></p>
   <div class="actions full"><button class="btn r" type="submit">บันทึกการจอง</button><button class="btn g" type="reset">ล้างฟอร์ม</button></div>
  </form>
 </section>
@@ -328,6 +330,12 @@
   <label><span class="lbl" id="rdNoteL">หมายเหตุ</span><input id="rd_note" autocomplete="off"></label>
   <p id="rdLoan" class="rd-loan" hidden></p><p class="err" id="rdErr"></p>
   <div class="actions"><button class="btn r" id="rdGo" type="button">บันทึก</button><button class="btn g" value="cancel" type="submit">ปิด</button></div></div></form></dialog>
+<dialog id="scdlg" class="scdlg"><div class="dh"><b id="scTitle">สแกน QR</b><div class="actions" style="margin:0"><button class="btn r s" id="scDone" type="button">เสร็จ</button></div></div>
+ <div class="sc-b"><div class="sc-v"><video id="scVid" playsinline muted></video><i class="sc-f" aria-hidden="true"></i></div>
+ <p id="scMsg" class="sc-m" aria-live="polite"></p>
+ <form id="scForm" class="sc-in" autocomplete="off"><input id="scIn" inputmode="numeric" placeholder="หรือพิมพ์เลขที่ทรัพย์สิน แล้วกด Enter" autocomplete="off"><button class="btn g s" type="submit">ตกลง</button></form>
+ <ul id="scLog" class="sc-log"></ul></div></dialog>
+<dialog id="itdlg" class="itdlg"><div class="dh"><b id="itTitle">ข้อมูลอุปกรณ์</b><div class="actions" style="margin:0"><button class="btn g s" id="itClose" type="button">ปิด</button></div></div><div id="itBody" class="it-b"></div></dialog>
 <div id="toast"></div>
 <div id="ldr" role="status" aria-live="polite">
  <div class="ldr-box">
@@ -348,7 +356,8 @@
 </div></div>
 
 
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="config.js?v=6"></script>
-<script src="assets/app.js?v=49"></script>
+<script src="assets/app.js?v=50"></script>
 </body>
 </html>

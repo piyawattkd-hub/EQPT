@@ -325,6 +325,7 @@ addEventListener('resize',closeCal);
 /* ---------- views ---------- */
 const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design','users','rcal','rbook','rlist'];
 function route(){
+ if(typeof takeDeepLink==='function'&&takeDeepLink()){if(typeof runDeepLink==='function')setTimeout(runDeepLink,0)}
  let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&mode==='fb'&&!isStaff())v='rcal';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(v==='users'?'design':v)));if(typeof syncNav==='function')syncNav();
@@ -372,7 +373,7 @@ function render(){
  $('#depts').innerHTML=uniq(MASTER.depts.length?MASTER.depts:S.loans.map(l=>l.dept));$('#staffs').innerHTML=uniq(MASTER.staffs.length?MASTER.staffs:S.loans.flatMap(l=>[l.staff,l.ret&&l.ret.staff]));{const e=$('#i_energy');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.energy,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}{const e=$('#i_unit');if(e&&document.activeElement!==e){const v=e.value,L=[...new Set([...MASTER.units,...(v?[v]:[])])];e.innerHTML=L.map(x=>`<option>${esc(x)}</option>`).join('');if(v)e.value=v}}renderMaster();$('#cats').innerHTML=[...new Set([...S.items.map(i=>i.cat),...Object.keys(CAT_TH)].filter(Boolean))].map(v=>`<option value="${esc(v)}">${esc(CAT_TH[v]||'')}</option>`).join('');
  // return
  $('#retList').innerHTML=ord.length?ord.map(l=>`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}<div class="muted" style="font-size:13px">${lineTxt(l)}</div></td><td>${thD(l.due)}</td><td>${pill(l)}</td><td><button class="btn s" data-ret="${esc(l.id)}">รับคืน</button></td></tr>`).join(''):'<tr><td colspan="5" class="muted">ไม่มีใบยืมค้างคืน</td></tr>';
- renderRecords();renderItems();renderDamaged();renderReport();if(typeof renderRoomsAll==='function')renderRoomsAll();
+ renderRecords();renderItems();renderDamaged();renderReport();if(typeof renderRoomsAll==='function')renderRoomsAll();if(typeof renderRoomStat==='function')renderRoomStat();if(typeof runDeepLink==='function')runDeepLink();if(typeof markRet==='function')markRet();
 }
 
 /* ---------- report ---------- */
@@ -459,14 +460,14 @@ function renderItems(){
  const q=$('#iq').value.trim().toLowerCase(),c=$('#icf').value,en=$('#ief').value,st=$('#isf').value;
  const rows=S.items.filter(i=>(!c||i.cat===c)&&(!en||i.energy===en)&&(!st||itemState(i)===st)&&(!q||(i.asset+' '+i.name).toLowerCase().includes(q)));
  $('#itemCount').textContent=(rows.length===S.items.length?'':rows.length+' จาก ')+S.items.length+' รายการ';
- $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td class="nw">${esc(i.qty)} ${esc(uL(i))}</td><td>${esc(catL(i.cat))}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td>${isStaff()?`<button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">ไม่พบอุปกรณ์</td></tr>';
+ $('#itemList').innerHTML=rows.slice(0,iLim).map(i=>{const t=itemState(i);return `<tr><td class="mono">${esc(i.no)}</td><td class="mono">${esc(i.asset)}</td><td>${esc(i.name)}</td><td class="nw">${esc(i.qty)} ${esc(uL(i))}</td><td>${esc(catL(i.cat))}</td><td>${ico(i.energy)}${esc(i.energy)}</td><td>${thD(i.acq)}</td><td><span class="pill ${SP[t]||'p-dmg'}">${esc(t)}</span></td><td class="nw"><button class="btn g s" data-iqr="${esc(i.id)}" title="ข้อมูลอุปกรณ์และ QR">QR</button> ${isStaff()?`<button class="btn g s" data-edit="${esc(i.id)}">แก้ไข</button> <button class="btn g s" data-del="${esc(i.id)}">ลบ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="9" class="muted">ไม่พบอุปกรณ์</td></tr>';
  $('#iMore').style.display=rows.length>iLim?'':'none';$('#iMore').textContent=`แสดงเพิ่ม (เหลืออีก ${rows.length-iLim})`;
 }
 
 /* ---------- borrow ---------- */
 let OPTS='';
 function bsText(id){const i=IM[id];return i?`${i.asset} · ${i.name}`:''}
-function syncBs(){document.querySelectorAll('#bLines tr,#rLines tr').forEach(tr=>{const s=tr.querySelector('.bi'),b=tr.querySelector('.bs'),x=tr.querySelector('.bs-x');if(!s||!b)return;if(document.activeElement!==b)b.value=bsText(s.value);b.classList.toggle('has',!!s.value);if(x)x.hidden=!s.value})}
+function syncBs(){document.querySelectorAll('#bLines tr,#bkLines tr').forEach(tr=>{const s=tr.querySelector('.bi'),b=tr.querySelector('.bs'),x=tr.querySelector('.bs-x');if(!s||!b)return;if(document.activeElement!==b)b.value=bsText(s.value);b.classList.toggle('has',!!s.value);if(x)x.hidden=!s.value})}
 function lockDup(){const sel=[...document.querySelectorAll('.bi')],used=sel.map(e=>e.value);sel.forEach((e,k)=>e.querySelectorAll('option[value]').forEach(o=>{if(!o.value)return;const it=IM[o.value];const dup=used.some((u,j)=>j!==k&&u===o.value&&it&&it.qty<=1);o.disabled=!(avail(o.value)>0)||dup}));syncBs()}
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('bi'))lockDup()});
 const lineRow=n=>`<tr><td>${n}.</td><td class="bcell"><div class="bsw"><svg class="bs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="bs" type="text" placeholder="ค้นหา: เลขที่ ชื่อ หรือรุ่น…" aria-label="ค้นหาอุปกรณ์ลำดับ ${n}" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"><button type="button" class="bs-x" tabindex="-1" aria-label="ล้าง" hidden>×</button></div><select class="bi" hidden aria-hidden="true" tabindex="-1">${OPTS}</select></td><td class="q"><input class="bq" type="number" min="1" value="1" aria-label="จำนวน" autocomplete="off"></td><td class="x"><button type="button" class="btn g s rmLine" aria-label="ลบรายการ">×</button></td></tr>`;
@@ -490,19 +491,19 @@ function bsFilter(){const tr=bsCur.closest('tr'),sel=tr.querySelector('.bi'),raw
    return g+`<div class="bsl-o${d?' dis':''}${k===bsIdx?' act':''}" role="option" data-k="${k}" aria-disabled="${d}"><span class="a mono">${hl(String(i.asset))}</span><span class="n">${hl(i.name)}</span><span class="s ${d?'':'ok'}">${esc(st)}</span></div>`}).join('')||'<div class="bsl-e">ไม่พบอุปกรณ์ที่ตรงกับคำค้น</div>')}
 function bsMark(){bsList.querySelectorAll('.bsl-o').forEach(o=>o.classList.toggle('act',+o.dataset.k===bsIdx));const a=bsList.querySelector('.bsl-o.act');if(a)a.scrollIntoView({block:'nearest'})}
 function bsPick(k){const it=bsHits[k];if(!it||!bsCur)return;const tr=bsCur.closest('tr'),s=tr.querySelector('.bi'),o=[...s.options].find(o=>o.value===it.id);if(!o||o.disabled)return;s.value=it.id;const inp=bsCur;inp.value=bsText(it.id);bsList.hidden=true;bsCur=null;inp.setAttribute('aria-expanded','false');lockDup();render();const q=tr.querySelector('.bq');if(q){q.focus();q.select()}}
-['#bLines','#rLines'].forEach(t=>$(t).addEventListener('focusin',e=>{const b=e.target.closest('.bs');if(b){b.select();bsOpen(b)}}));
-['#bLines','#rLines'].forEach(t=>$(t).addEventListener('input',e=>{const b=e.target.closest('.bs');if(b){if(bsCur!==b)bsOpen(b);else{bsFilter();bsPlace()}}}));
-['#bLines','#rLines'].forEach(t=>$(t).addEventListener('keydown',e=>{const b=e.target.closest('.bs');if(!b||!bsCur)return;const n=bsHits.length;
+['#bLines','#bkLines'].forEach(t=>$(t).addEventListener('focusin',e=>{const b=e.target.closest('.bs');if(b){b.select();bsOpen(b)}}));
+['#bLines','#bkLines'].forEach(t=>$(t).addEventListener('input',e=>{const b=e.target.closest('.bs');if(b){if(bsCur!==b)bsOpen(b);else{bsFilter();bsPlace()}}}));
+['#bLines','#bkLines'].forEach(t=>$(t).addEventListener('keydown',e=>{const b=e.target.closest('.bs');if(!b||!bsCur)return;const n=bsHits.length;
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const dir=e.key==='ArrowDown'?1:-1;for(let s=0;s<n;s++){bsIdx=(bsIdx+dir+n)%n;if(!bsList.querySelector(`.bsl-o[data-k="${bsIdx}"]`).classList.contains('dis'))break}bsMark()}
  else if(e.key==='Enter'){e.preventDefault();if(bsIdx>=0)bsPick(bsIdx)}
  else if(e.key==='Escape'){e.preventDefault();b.value=bsText(b.closest('tr').querySelector('.bi').value);bsClose();b.blur()}
  else if(e.key==='Tab')bsClose()}));
-['#bLines','#rLines'].forEach(t=>$(t).addEventListener('focusout',e=>{const b=e.target.closest('.bs');if(b&&bsCur===b)setTimeout(()=>{if(bsCur===b&&document.activeElement!==b)bsClose()},120)}));
-['#bLines','#rLines'].forEach(t=>$(t).addEventListener('click',e=>{const x=e.target.closest('.bs-x');if(!x)return;const tr=x.closest('tr');tr.querySelector('.bi').value='';const b=tr.querySelector('.bs');b.value='';lockDup();render();b.focus()}));
+['#bLines','#bkLines'].forEach(t=>$(t).addEventListener('focusout',e=>{const b=e.target.closest('.bs');if(b&&bsCur===b)setTimeout(()=>{if(bsCur===b&&document.activeElement!==b)bsClose()},120)}));
+['#bLines','#bkLines'].forEach(t=>$(t).addEventListener('click',e=>{const x=e.target.closest('.bs-x');if(!x)return;const tr=x.closest('tr');tr.querySelector('.bi').value='';const b=tr.querySelector('.bs');b.value='';lockDup();render();b.focus()}));
 bsList.addEventListener('mousedown',e=>e.preventDefault());
 bsList.addEventListener('click',e=>{const o=e.target.closest('.bsl-o');if(o&&!o.classList.contains('dis'))bsPick(+o.dataset.k)});
 addEventListener('resize',bsPlace);addEventListener('scroll',bsPlace,{passive:true});
-['#bLines','#rLines'].forEach(t=>$(t).addEventListener('click',e=>{const b=e.target.closest('.rmLine');if(!b)return;const tb=b.closest('tbody');if(tb.rows.length<=1){b.closest('tr').querySelector('.bi').value='';lockDup();return}b.closest('tr').remove();[...tb.rows].forEach((r,i)=>{r.cells[0].textContent=(i+1)+'.'});lockDup()}));
+['#bLines','#bkLines'].forEach(t=>$(t).addEventListener('click',e=>{const b=e.target.closest('.rmLine');if(!b)return;const tb=b.closest('tbody');if(tb.rows.length<=1){b.closest('tr').querySelector('.bi').value='';lockDup();return}b.closest('tr').remove();[...tb.rows].forEach((r,i)=>{r.cells[0].textContent=(i+1)+'.'});lockDup()}));
 function resetBorrow(){$('#b_date').value=today();$('#b_due').value=addDays(today(),3);$('#bErr').textContent='';syncDP()}
 $('#fBorrow').addEventListener('reset',()=>setTimeout(()=>{setSelfStaff();setLines(5);resetBorrow();render()}));
 $('#b_date').addEventListener('change',render);
@@ -601,6 +602,7 @@ const PCSS=`.paper{background:#fff;color:#000;color-scheme:light;font-family:"Sa
 .paper .f{flex:1;border-bottom:1px solid #000;min-height:1.55em;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper .c{text-align:center}
 .paper .no{justify-content:flex-end;margin-top:-6px}.paper .no .f{flex:0 0 178px;display:grid;grid-template-columns:1fr auto 1fr;text-align:center}
+.paper{position:relative}.paper .qrb{position:absolute;left:150px;top:84px;width:62px;text-align:center;font-size:9px;line-height:1.2;color:#333}.paper .qrb svg{display:block;width:62px;height:62px;margin-bottom:2px}
 .paper h4{text-align:center;font-size:18px;font-weight:700;margin:26px 0 30px}
 .paper .dt{justify-content:flex-end}.paper .dt .f{flex:0 0 178px;text-align:center}
 .paper .two{display:grid;grid-template-columns:1fr 1fr;margin:0}.paper .two .l{margin:2px 0}
@@ -613,7 +615,7 @@ const PCSS=`.paper{background:#fff;color:#000;color-scheme:light;font-family:"Sa
 .paper .box h5{text-align:center;font-size:15px;font-weight:700;margin:0 0 6px}
 .paper .box .sg{margin-top:26px}
 .paper .nt{font-size:13px;margin:14px 0 0}
-@media print{.paper{max-width:none;width:auto;padding:0;font-size:11.5pt;line-height:1.42}.paper .logo{width:52px}.paper h4{margin:12px 0 14px;font-size:16pt}.paper .l{margin:3px 0}.paper .sg{margin-top:20px}.paper .box{margin-top:16px;padding:14px 0 18px}.paper .box .sg{margin-top:14px}.paper .no{margin-top:-4px}}
+@media print{.paper .qrb{left:64px;top:42px}.paper{max-width:none;width:auto;padding:0;font-size:11.5pt;line-height:1.42}.paper .logo{width:52px}.paper h4{margin:12px 0 14px;font-size:16pt}.paper .l{margin:3px 0}.paper .sg{margin-top:20px}.paper .box{margin-top:16px;padding:14px 0 18px}.paper .box .sg{margin-top:14px}.paper .no{margin-top:-4px}}
 .paper .l,.paper .two,.paper li{break-inside:avoid}.paper .ft{break-inside:avoid;page-break-inside:avoid}.paper .box{break-inside:avoid}`;
 document.head.insertAdjacentHTML('beforeend','<style>'+PCSS+'</style>');
 function paperHTML(l){
@@ -625,7 +627,7 @@ function paperHTML(l){
  const nt=[...bad,r.note].filter(Boolean).join(' · ');
  const sig=(a,b)=>`<div class="sg"><div><div class="l">ลงชื่อ ${f('')} ผู้รับมอบ</div><div class="l p">( ${f(a,1)} )</div></div><div><div class="l">ลงชื่อ ${f('')} ผู้ส่งมอบ</div><div class="l p">( ${f(b,1)} )</div></div></div>`;
  return `<div class="co"><b>บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด</b><small>DHANARAK ASSET DEVELOPMENT CO., LTD.</small></div>
- <img class="logo" src="${LOGO}" alt="DAD">
+ <img class="logo" src="${LOGO}" alt="DAD">${l.id&&typeof qrSvg==='function'?`<div class="qrb">${qrSvg(qrLink('loan',l.id))}<span>สแกนเพื่อรับคืน</span></div>`:''}
  <div class="l no">เลขที่เอกสาร <span class="f"><span>${esc(n1)}</span><span>/</span><span>${esc(n2)}</span></span></div>
  <h4>ใบยืมอุปกรณ์</h4>
  <div class="l dt">วันที่ ${f(thLong(l.date),1)}</div>
@@ -714,32 +716,32 @@ $('#rcGrid').addEventListener('click',e=>{const c=e.target.closest('[data-rc-day
 
 /* ฟอร์มจอง */
 const rlineRow=n=>lineRow(n);
-function rSetLines(n){$('#rLines').innerHTML=Array.from({length:n},(_,i)=>rlineRow(i+1)).join('');lockDup()}
-function rNextNo(){const y=be($('#r_d1').value||today());return 'RM-'+String((S.seq['RM'+y]||0)+1).padStart(3,'0')+'/'+y}
+function rSetLines(n){$('#bkLines').innerHTML=Array.from({length:n},(_,i)=>rlineRow(i+1)).join('');lockDup()}
+function rNextNo(){const y=be($('#bk_d1').value||today());return 'RM-'+String((S.seq['RM'+y]||0)+1).padStart(3,'0')+'/'+y}
 const addMin=(t,min)=>{const [H,M]=t.split(':').map(Number);const x=Math.min(23*60+55,H*60+M+min);return pad(Math.floor(x/60))+':'+pad(x%60)};
-function resetRoom(d){const td=today(),dd=d&&d>=td?d:td;$('#r_d1').value=dd;$('#r_d2').value=dd;
- let t=dd===td?(()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes(),r=Math.ceil(m/30)*30;return pad(Math.min(22,Math.floor(r/60)))+':'+pad(r%60)})():'08:30';$('#r_t1').value=t;$('#r_t2').value=addMin(t,180);
- $('#rErr').textContent='';syncDP();rConf()}
-function renderRoomForm(){const rs=$('#r_room');if(!rs)return;if(document.activeElement!==rs){const v=rs.value;rs.innerHTML=rooms().map(r=>`<option value="${esc(r.id)}">${esc(r.name)}${r.loc?' · '+esc(r.loc):''}${r.cap?' (จุ '+esc(r.cap)+' คน)':''}</option>`).join('');if(rooms().some(r=>r.id===v))rs.value=v}
- const ty=$('#r_type');if(!ty.options.length)ty.innerHTML='<option value="">— เลือกประเภท —</option>'+RTYPES.map(t=>`<option>${esc(t)}</option>`).join('');
+function resetRoom(d){const td=today(),dd=d&&d>=td?d:td;$('#bk_d1').value=dd;$('#bk_d2').value=dd;
+ let t=dd===td?(()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes(),r=Math.ceil(m/30)*30;return pad(Math.min(22,Math.floor(r/60)))+':'+pad(r%60)})():'08:30';$('#bk_t1').value=t;$('#bk_t2').value=addMin(t,180);
+ $('#bkErr').textContent='';syncDP();bkConf()}
+function renderRoomForm(){const rs=$('#bk_room');if(!rs)return;if(document.activeElement!==rs){const v=rs.value;rs.innerHTML=rooms().map(r=>`<option value="${esc(r.id)}">${esc(r.name)}${r.loc?' · '+esc(r.loc):''}${r.cap?' (จุ '+esc(r.cap)+' คน)':''}</option>`).join('');if(rooms().some(r=>r.id===v))rs.value=v}
+ const ty=$('#bk_type');if(!ty.options.length)ty.innerHTML='<option value="">— เลือกประเภท —</option>'+RTYPES.map(t=>`<option>${esc(t)}</option>`).join('');
  const nd=$('#rNeeds');if(!nd.children.length)nd.innerHTML=RNEEDS.map(t=>`<label class="chk"><input type="checkbox" class="r_need" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('');
- const st=$('#r_staff');if(st&&st.value!==myName())st.value=myName();
- $('#rNextNo').textContent=rNextNo();msField('r_dept',MASTER.depts,'depts','เลือกหน่วยงาน');
- document.querySelectorAll('#rLines .bi').forEach(e=>{const v=e.value;e.innerHTML=OPTS;e.value=v});rConf()}
-function rConf(){const c=$('#rConf');if(!c)return;const g=id=>$('#'+id).value,room=g('r_room'),d1=g('r_d1'),t1=g('r_t1'),d2=g('r_d2'),t2=g('r_t2');
+ const st=$('#bk_staff');if(st&&st.value!==myName())st.value=myName();
+ $('#rNextNo').textContent=rNextNo();msField('bk_dept',MASTER.depts,'depts','เลือกหน่วยงาน');
+ document.querySelectorAll('#bkLines .bi').forEach(e=>{const v=e.value;e.innerHTML=OPTS;e.value=v});bkConf()}
+function bkConf(){const c=$('#bkConf');if(!c)return;const g=id=>$('#'+id).value,room=g('bk_room'),d1=g('bk_d1'),t1=g('bk_t1'),d2=g('bk_d2'),t2=g('bk_t2');
  if(!room||!d1||!t1||!d2||!t2){c.className='full rconf';c.innerHTML='';return}
  const s=d1+'T'+t1,e=d2+'T'+t2;if(e<=s){c.className='full rconf bad';c.innerHTML='เวลาสิ้นสุดต้องหลังเวลาเริ่ม';return}
  const X=clash(room,s,e),hrs=(toMs(e)-toMs(s))/36e5;
  c.className='full rconf '+(X.length?'bad':'ok');
  c.innerHTML=X.length?`<b>ช่วงเวลานี้ไม่ว่าง</b> — ชนกับ ${X.map(b=>`${esc(b.no)} (${esc(bWhen(b))} · ${esc(b.dept||b.name)})`).join(', ')}`:`<b>ห้องว่าง</b> · ${esc(roomOf(room).name)} รวม ${fmtH(hrs)} ชั่วโมง`}
-['r_room','r_d1','r_t1','r_d2','r_t2'].forEach(id=>{$('#'+id).addEventListener('change',()=>{if(id==='r_d1'){const a=$('#r_d1').value,b=$('#r_d2');if(a&&(!b.value||b.value<a)){b.value=a;syncDP()}$('#rNextNo').textContent=rNextNo()}rConf()});$('#'+id).addEventListener('input',rConf)});
+['bk_room','bk_d1','bk_t1','bk_d2','bk_t2'].forEach(id=>{$('#'+id).addEventListener('change',()=>{if(id==='bk_d1'){const a=$('#bk_d1').value,b=$('#bk_d2');if(a&&(!b.value||b.value<a)){b.value=a;syncDP()}$('#rNextNo').textContent=rNextNo()}bkConf()});$('#'+id).addEventListener('input',bkConf)});
 rSetLines(3);
-$('#rAddLine').addEventListener('click',()=>{const tb=$('#rLines'),n=tb.rows.length+1;tb.insertAdjacentHTML('beforeend',rlineRow(n));lockDup()});
+$('#rAddLine').addEventListener('click',()=>{const tb=$('#bkLines'),n=tb.rows.length+1;tb.insertAdjacentHTML('beforeend',rlineRow(n));lockDup()});
 $('#fRoom').addEventListener('reset',()=>setTimeout(()=>{rSetLines(3);resetRoom();renderRoomForm()}));
 $('#fRoom').addEventListener('submit',async e=>{
  e.preventDefault();
- const g=id=>$('#'+id).value.trim(),err=t=>{$('#rErr').textContent=t};
- const f={room:g('r_room'),d1:g('r_d1'),t1:g('r_t1'),d2:g('r_d2'),t2:g('r_t2'),type:g('r_type'),ppl:parseInt(g('r_ppl'))||0,name:g('r_name'),dept:g('r_dept'),pos:g('r_pos'),tel:g('r_tel'),wo:g('r_wo'),purpose:g('r_purpose'),needs:[...document.querySelectorAll('.r_need:checked')].map(x=>x.value),note:g('r_note'),staff:myName(),staffBy:mode==='fb'?me():''};
+ const g=id=>$('#'+id).value.trim(),err=t=>{$('#bkErr').textContent=t};
+ const f={room:g('bk_room'),d1:g('bk_d1'),t1:g('bk_t1'),d2:g('bk_d2'),t2:g('bk_t2'),type:g('bk_type'),ppl:parseInt(g('bk_ppl'))||0,name:g('bk_name'),dept:g('bk_dept'),pos:g('bk_pos'),tel:g('bk_tel'),wo:g('bk_wo'),purpose:g('bk_purpose'),needs:[...document.querySelectorAll('.r_need:checked')].map(x=>x.value),note:g('bk_note'),staff:myName(),staffBy:mode==='fb'?me():''};
  if(document.querySelector('#fRoom .dpv.bad'))return err('รูปแบบวันที่ไม่ถูกต้อง ใช้ วว/ดด/ปปปป (พ.ศ.) เช่น 14/12/2569');
  if(!f.room||!f.d1||!f.t1||!f.d2||!f.t2)return err('กรุณาเลือกห้อง วันที่ และเวลาเริ่ม–สิ้นสุด');
  if(!f.name||!f.dept||!f.tel||!f.type||!f.purpose)return err('กรุณากรอก ชื่อ-สกุล หน่วยงาน เบอร์ติดต่อ ประเภทการใช้งาน และวัตถุประสงค์');
@@ -750,9 +752,9 @@ $('#fRoom').addEventListener('submit',async e=>{
  const rm=roomOf(f.room);if(rm.cap&&f.ppl>rm.cap)return err(`${rm.name} รองรับได้ ${rm.cap} คน`);
  if(MASTER.depts.length&&!MASTER.depts.includes(f.dept))return err('กรุณาเลือกหน่วยงานจากรายการ (เพิ่มรายชื่อได้ที่ ตั้งค่าทั่วไป)');
  const X=clash(f.room,s,en);if(X.length)return err('ช่วงเวลานี้ไม่ว่าง — ชนกับใบจอง '+X.map(b=>b.no).join(', '));
- if(!$('#r_ack').checked)return err('กรุณาทำเครื่องหมายรับทราบข้อปฏิบัติการใช้ห้อง');
+ if(!$('#bk_ack').checked)return err('กรุณาทำเครื่องหมายรับทราบข้อปฏิบัติการใช้ห้อง');
  const lines=[],need={};let bad='';
- document.querySelectorAll('#rLines tr').forEach(tr=>{const raw=tr.querySelector('.bi').value;if(!raw)return;if(!IM[raw]){bad=raw;return}const q=Math.max(1,parseInt(tr.querySelector('.bq').value)||1);lines.push({item:raw,qty:q,note:'',cond:''});need[raw]=(need[raw]||0)+q});
+ document.querySelectorAll('#bkLines tr').forEach(tr=>{const raw=tr.querySelector('.bi').value;if(!raw)return;if(!IM[raw]){bad=raw;return}const q=Math.max(1,parseInt(tr.querySelector('.bq').value)||1);lines.push({item:raw,qty:q,note:'',cond:''});need[raw]=(need[raw]||0)+q});
  if(bad)return err('ไม่พบอุปกรณ์ที่เลือกในทะเบียน กรุณาเลือกใหม่');
  for(const k in need)if(need[k]>avail(k))return err(avail(k)?`${item(k).name} (${item(k).asset}) ยืมได้เพียง ${avail(k)}`:`${item(k).name} (${item(k).asset}) ไม่พร้อมให้ยืม — ${itemState(item(k))}`);
  const y=be(f.d1),at=new Date().toISOString();
@@ -810,7 +812,7 @@ $('#rpRoomCsv').addEventListener('click',()=>{const P=rpPeriod();csvOut('รา�
 /* ตั้งค่าห้อง */
 function renderRooms(){const ul=$('#msRooms');if(!ul)return;const rs=rooms();$('#msNrooms').textContent=rs.length+' ห้อง';
  if(ul.contains(document.activeElement))return;
- ul.innerHTML=rs.map(r=>{const n=(S.bookings||[]).filter(b=>b.room===r.id).length;return `<li class="rm"><input class="ms-cn" data-rm="${esc(r.id)}" data-k="name" value="${esc(r.name)}" aria-label="ชื่อห้อง"><input class="ms-cn" data-rm="${esc(r.id)}" data-k="loc" value="${esc(r.loc||'')}" placeholder="ที่ตั้ง" aria-label="ที่ตั้ง"><input class="ms-cn" type="number" min="0" data-rm="${esc(r.id)}" data-k="cap" value="${esc(r.cap||'')}" placeholder="—" aria-label="ความจุ"><span class="ms-u">${n} การจอง</span><button class="ms-del" data-rm-del="${esc(r.id)}" type="button" aria-label="ลบ ${esc(r.name)}">×</button></li>`}).join('')}
+ ul.innerHTML=rs.map(r=>{const n=(S.bookings||[]).filter(b=>b.room===r.id).length;return `<li class="rm"><input class="ms-cn" data-rm="${esc(r.id)}" data-k="name" value="${esc(r.name)}" aria-label="ชื่อห้อง"><input class="ms-cn" data-rm="${esc(r.id)}" data-k="loc" value="${esc(r.loc||'')}" placeholder="ที่ตั้ง" aria-label="ที่ตั้ง"><input class="ms-cn" type="number" min="0" data-rm="${esc(r.id)}" data-k="cap" value="${esc(r.cap||'')}" placeholder="—" aria-label="ความจุ"><span class="ms-u">${n} การจอง <a href="#" data-rm-qr="${esc(r.id)}" onclick="return false">ป้าย QR</a></span><button class="ms-del" data-rm-del="${esc(r.id)}" type="button" aria-label="ลบ ${esc(r.name)}">×</button></li>`}).join('')}
 function rmSet(list,msg){MASTER.rooms=list;saveMaster(msg)}
 $('#rmAdd').addEventListener('click',()=>{const n=$('#rmIn_name').value.trim().replace(/\s+/g,' '),loc=$('#rmIn_loc').value.trim(),cap=Math.max(0,parseInt($('#rmIn_cap').value)||0);if(!n){toast('กรอกชื่อห้อง');return}if(rooms().some(r=>r.name.toLowerCase()===n.toLowerCase())){toast('มีห้องชื่อนี้แล้ว');return}
  rmSet([...rooms().map(r=>({...r})),{id:'rm'+uid(),name:n,loc,cap}],'เพิ่มห้อง '+n);['#rmIn_name','#rmIn_loc','#rmIn_cap'].forEach(s=>$(s).value='')});
@@ -873,6 +875,146 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-rb-view],[
  if(d.rbView)openBook(d.rbView);else if(d.rbDone)openRd('done',d.rbDone);else if(d.rbCx)openRd('cx',d.rbCx)});
 function renderRoomsAll(){try{renderRoomForm();renderRoomCal();renderRoomList();renderOvRoom();renderRooms();renderRoomReport()}catch(e){console.error(e)}}
 resetRoom();setInterval(()=>{if(/^#(rcal|rlist|overview)?$/.test(location.hash))renderRoomsAll()},60000);
+
+/* ---------- QR Code: สร้าง พิมพ์ และสแกน ---------- */
+const APP_URL=()=>location.origin+location.pathname;
+const qrLink=(k,v)=>APP_URL()+'#'+k+'='+encodeURIComponent(v);
+function qrSvg(text){try{if(typeof qrcode!=='function')return '';const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return ''}}
+function scanParse(t){t=String(t||'').trim();const m=t.match(/#(item|loan|room|booking)=([^&\s#]+)/);if(m)return {k:m[1],v:decodeURIComponent(m[2])};if(/^\d{6,}$/.test(t))return {k:'item',v:t};return {k:'raw',v:t}}
+const itemByKey=a=>S.items.find(i=>String(i.asset)===String(a)||i.id===a||i.id==='a'+a);
+const openLoansOf=id=>S.loans.filter(l=>!l.ret&&l.lines.some(x=>x.item===id));
+
+/* ตัวสแกน (กล้องมือถือ) */
+let SC=null,jsqrP=null;
+const loadJsQR=()=>jsqrP||(jsqrP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';s.onload=ok;s.onerror=()=>{jsqrP=null;no(new Error('load'))};document.head.appendChild(s)}));
+function beep(ok){try{const A=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.frequency.value=ok?1320:330;g.gain.value=.08;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+(ok?.09:.22))}catch(e){}}
+async function scanOpen(title,onCode){scanStop();SC={onCode,last:'',lastT:0,stream:null,t:null};
+ $('#scTitle').textContent=title;$('#scLog').innerHTML='';$('#scIn').value='';$('#scMsg').className='sc-m';$('#scMsg').textContent='กำลังเปิดกล้อง…';
+ try{$('#scdlg').showModal()}catch(e){$('#scdlg').setAttribute('open','')}
+ const me_=SC;
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Object.assign(new Error('nocam'),{name:'NoCam'});
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  if(SC!==me_){st.getTracks().forEach(t=>t.stop());return}
+  SC.stream=st;const v=$('#scVid');v.srcObject=st;await v.play().catch(()=>{});
+  let det=null;if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
+  if(!det)await loadJsQR();
+  $('#scMsg').textContent='เล็ง QR Code ให้อยู่ในกรอบ';
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=async()=>{if(SC!==me_||!SC.stream)return;let txt='';
+   if(v.readyState>=2&&v.videoWidth){if(det){try{const r=await det.detect(v);if(r&&r[0])txt=r[0].rawValue}catch(e){}}
+    else if(window.jsQR){const w=v.videoWidth,hh=v.videoHeight,s=Math.min(1,720/Math.max(w,hh));cv.width=Math.round(w*s);cv.height=Math.round(hh*s);cx.drawImage(v,0,0,cv.width,cv.height);const d=cx.getImageData(0,0,cv.width,cv.height);const r=jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}}
+   if(txt){const n=Date.now();if(txt!==SC.last||n-SC.lastT>6000){SC.last=txt;SC.lastT=n;scanHit(txt)}}
+   if(SC===me_)SC.t=setTimeout(tick,det?120:200)};
+  tick()}
+ catch(e){if(SC!==me_)return;$('#scMsg').className='sc-m bad';$('#scMsg').textContent=e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง — กดอนุญาตกล้องในการตั้งค่าเบราว์เซอร์ หรือพิมพ์เลขที่ทรัพย์สินด้านล่างแทน':'เปิดกล้องไม่ได้ในเครื่องนี้ — พิมพ์เลขที่ทรัพย์สินด้านล่างแทน';$('#scIn').focus()}}
+function scanHit(txt){if(!SC)return;let r;try{r=SC.onCode(scanParse(txt))||{}}catch(e){console.error(e);r={ok:false,msg:'เกิดข้อผิดพลาด'}}
+ if(navigator.vibrate)navigator.vibrate(r.ok?60:[80,60,80]);beep(r.ok);
+ const li=document.createElement('li');li.className=r.ok?'ok':'bad';li.textContent=(r.ok?'✓ ':'✕ ')+(r.msg||'');$('#scLog').prepend(li);
+ $('#scMsg').className='sc-m '+(r.ok?'ok':'bad');$('#scMsg').textContent=r.msg||'';
+ if(r.close)setTimeout(scanClose,r.ok?650:0)}
+function scanStop(){if(SC){clearTimeout(SC.t);if(SC.stream)SC.stream.getTracks().forEach(t=>t.stop())}SC=null;const v=$('#scVid');if(v)v.srcObject=null}
+function scanClose(){scanStop();try{$('#scdlg').close()}catch(e){$('#scdlg').removeAttribute('open')}}
+$('#scDone').addEventListener('click',scanClose);
+$('#scdlg').addEventListener('close',scanStop);
+$('#scForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#scIn').value.trim();if(!v)return;$('#scIn').value='';scanHit(v);$('#scIn').focus()});
+
+/* สแกนตอนยืม: เติมอุปกรณ์ลงรายการ */
+function addToLines(tbSel,it){const tb=$(tbSel);if(!tb)return {ok:false,msg:'ไม่พบตารางรายการ'};const rows=[...tb.querySelectorAll('tr')];
+ if(rows.some(tr=>tr.querySelector('.bi').value===it.id))return {ok:false,msg:`${it.name} (${it.asset}) อยู่ในรายการแล้ว`};
+ if(!(avail(it.id)>0))return {ok:false,msg:`${it.name} (${it.asset}) ไม่พร้อมให้ยืม — ${itemState(it)}`};
+ let tr=rows.find(r=>!r.querySelector('.bi').value);if(!tr){tb.insertAdjacentHTML('beforeend',lineRow(rows.length+1));tr=tb.lastElementChild}
+ const s=tr.querySelector('.bi');s.value=it.id;s.dispatchEvent(new Event('change',{bubbles:true}));lockDup();syncBs();
+ return {ok:true,msg:`เพิ่ม ${it.name} (${it.asset})`}}
+const scanToLines=tbSel=>p=>{if(p.k==='loan')return {ok:false,msg:'นี่คือ QR ของใบยืม ใช้ตอนรับคืน'};if(p.k==='room')return {ok:false,msg:'นี่คือ QR ของห้อง ไม่ใช่อุปกรณ์'};
+ const it=itemByKey(p.v);if(!it)return {ok:false,msg:`ไม่พบเลขที่ "${p.v}" ในทะเบียน`};return addToLines(tbSel,it)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-scan]');if(!b)return;const t=b.dataset.scan;scanOpen(t==='#bkLines'?'สแกนอุปกรณ์ที่ยืมใช้ในห้อง':'สแกนอุปกรณ์ที่จะยืม',scanToLines(t))});
+
+/* สแกนตอนคืน */
+let RS=null;
+function markRet(){if(!RS)return;const l=S.loans.find(x=>x.id===RS.loan);if(!l||!$('#fRet'))return;const rows=[...document.querySelectorAll('#fRet .rl')];
+ l.lines.forEach((x,i)=>{const r=rows[i];if(r)r.classList.toggle('scanned',RS.got.has(x.item))});
+ let c=$('#retScanC');if(!c){$('#fRet').insertAdjacentHTML('afterbegin','<p class="full ret-sc" id="retScanC"></p>');c=$('#retScanC')}
+ const n=l.lines.filter(x=>RS.got.has(x.item)).length;c.innerHTML=`สแกนแล้ว <b>${n}/${l.lines.length}</b> รายการ${n<l.lines.length?' — ยังไม่ได้สแกน: '+esc(l.lines.filter(x=>!RS.got.has(x.item)).map(x=>item(x.item).name).join(', ')):' — ครบทุกชิ้น ✓'}`;c.classList.toggle('done',n===l.lines.length)}
+function scanReturn(p){
+ if(p.k==='loan'){const l=S.loans.find(x=>x.id===p.v);if(!l)return {ok:false,msg:'ไม่พบใบยืมนี้'};if(l.ret)return {ok:false,msg:`ใบยืม ${l.no} รับคืนไปแล้ว`};RS={loan:l.id,got:new Set()};openReturn(l.id);markRet();return {ok:true,msg:`เปิดใบยืม ${l.no} — สแกนอุปกรณ์ต่อได้`}}
+ if(p.k!=='item')return {ok:false,msg:'ไม่ใช่ QR อุปกรณ์หรือใบยืม'};
+ const it=itemByKey(p.v);if(!it)return {ok:false,msg:`ไม่พบเลขที่ "${p.v}" ในทะเบียน`};
+ const L=openLoansOf(it.id);if(!L.length)return {ok:false,msg:`${it.name} (${it.asset}) ไม่ได้ถูกยืมอยู่`};
+ let l=RS&&L.find(x=>x.id===RS.loan);
+ if(!l){if(RS&&$('#fRet')&&S.loans.some(x=>x.id===RS.loan&&!x.ret))return {ok:false,msg:`${it.name} อยู่ในใบยืม ${L[0].no} ไม่ใช่ใบที่กำลังรับคืน — บันทึกใบนี้ก่อน`};l=L[0];RS={loan:l.id,got:new Set()};openReturn(l.id)}
+ RS.got.add(it.id);markRet();const left=l.lines.filter(x=>!RS.got.has(x.item)).length;
+ return {ok:true,msg:`${it.name} (${it.asset}) · ใบยืม ${l.no}${left?` · เหลืออีก ${left} รายการ`:' · ครบทุกชิ้นแล้ว'}`,close:!left}}
+$('#scanRet').addEventListener('click',()=>{RS=null;scanOpen('สแกนอุปกรณ์หรือใบยืมที่จะรับคืน',scanReturn)});
+addEventListener('hashchange',()=>{if(location.hash!=='#return')RS=null});
+
+/* หน้าข้อมูลอุปกรณ์ (จาก QR หรือปุ่ม) */
+function openItemCard(it){const st=itemState(it),L=openLoansOf(it.id),H=S.loans.filter(l=>l.lines.some(x=>x.item===it.id)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
+ $('#itTitle').textContent=it.name;
+ $('#itBody').innerHTML=`<div class="it-top"><div class="it-qr">${qrSvg(qrLink('item',it.asset))}</div><div class="it-f">
+  <div><span class="muted">เลขที่ทรัพย์สิน</span><b class="mono">${esc(it.asset)}</b></div>
+  <div><span class="muted">หมวด</span>${esc(catL(it.cat))}</div>
+  <div><span class="muted">ประเภทพลังงาน</span>${esc(it.energy||'-')}</div>
+  <div><span class="muted">จำนวน</span>${esc(it.qty)} ${esc(uL(it))}</div>
+  <div><span class="muted">สถานะ</span><span class="pill ${SP[st]||'p-dmg'}">${esc(st)}</span></div></div></div>
+  ${L.length?`<div class="it-sec"><h3>กำลังถูกยืม</h3>${L.map(l=>`<div class="it-ln"><a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a> ${esc(l.name)} · ${esc(l.dept)} · กำหนดคืน ${thD(l.due)} ${pill(l)}</div>`).join('')}</div>`:''}
+  <div class="it-sec"><h3>ประวัติการยืมล่าสุด</h3>${H.length?H.map(l=>`<div class="it-ln"><a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a> ${thD(l.date)} · ${esc(l.name)} · ${esc(l.dept)} ${pill(l)}</div>`).join(''):'<p class="muted" style="margin:0">ยังไม่เคยถูกยืม</p>'}</div>
+  <div class="actions">${canBook()&&!isMgr()?(avail(it.id)>0?`<button class="btn r" type="button" data-it-borrow="${esc(it.id)}">ยืมชิ้นนี้</button>`:'')+(L.length?`<button class="btn r" type="button" data-it-ret="${esc(L[0].id)}" data-it-id="${esc(it.id)}">รับคืนชิ้นนี้</button>`:''):''}<button class="btn g" type="button" data-it-qr="${esc(it.id)}">พิมพ์ QR</button></div>`;
+ try{$('#itdlg').showModal()}catch(e){$('#itdlg').setAttribute('open','')}}
+const itClose=()=>{try{$('#itdlg').close()}catch(e){$('#itdlg').removeAttribute('open')}};
+$('#itClose').addEventListener('click',itClose);
+$('#itdlg').addEventListener('click',e=>{const t=e.target;
+ if(t.closest('[data-view]')){itClose();return}
+ const b=t.closest('[data-it-borrow]');if(b){itClose();location.hash='#borrow';setTimeout(()=>{const r=addToLines('#bLines',IM[b.dataset.itBorrow]);toast(r.msg)},50);return}
+ const r=t.closest('[data-it-ret]');if(r){itClose();RS={loan:r.dataset.itRet,got:new Set([r.dataset.itId])};openReturn(r.dataset.itRet);markRet();return}
+ const q=t.closest('[data-it-qr]');if(q)printLabels([IM[q.dataset.itQr]],'QR '+IM[q.dataset.itQr].asset)});
+
+/* พิมพ์สติกเกอร์ QR (A4 ดวงละ 4×3 ซม. · 4 คอลัมน์ × 8 แถว = 32 ดวง/แผ่น) */
+function printWin(title,body,css){const w=window.open('','_blank');if(!w){toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — อนุญาตป๊อปอัปก่อน');return}
+ w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}body{margin:0;font-family:Sarabun,sans-serif;color:#000;background:#fff}svg{display:block;width:100%;height:100%}${css}</style></head><body>${body}<script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`);w.document.close()}
+function printLabels(list,title){list=list.filter(Boolean);if(!list.length){toast('ไม่มีอุปกรณ์ให้พิมพ์');return}
+ if(typeof qrcode!=='function'){toast('โหลดตัวสร้าง QR ไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองใหม่');return}
+ const lab=it=>`<div class="lb"><div class="q">${qrSvg(qrLink('item',it.asset))}</div><div class="t"><div class="d">DAD · ${esc(String(it.cat||''))}</div><div class="n">${esc(it.name)}</div></div><div class="a">${esc(it.asset)}</div></div>`;
+ printWin(title||'สติกเกอร์ QR',`<div class="sh">${list.map(lab).join('')}</div>`,
+ `@page{size:A4;margin:10mm}.sh{display:grid;grid-template-columns:repeat(4,40mm);grid-auto-rows:30mm;gap:4mm 10mm}
+ .lb{border:.2mm dashed #bbb;border-radius:1.5mm;padding:1.8mm 2mm;display:grid;grid-template-columns:20mm minmax(0,1fr);grid-template-rows:20mm auto;column-gap:1.8mm;row-gap:.8mm;overflow:hidden;break-inside:avoid}
+ .q{width:20mm;height:20mm}.t{min-width:0;display:flex;flex-direction:column;gap:.5mm}
+ .d{font-size:5.5pt;color:#555;letter-spacing:.2pt}
+ .n{font-size:6.5pt;line-height:1.15;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+ .a{grid-column:1/-1;font:600 9pt 'IBM Plex Mono',monospace;letter-spacing:.4pt;line-height:1;white-space:nowrap}`)}
+function iRows(){const q=$('#iq').value.trim().toLowerCase(),c=$('#icf').value,en=$('#ief').value,st=$('#isf').value;return S.items.filter(i=>(!c||i.cat===c)&&(!en||i.energy===en)&&(!st||itemState(i)===st)&&(!q||(i.asset+' '+i.name).toLowerCase().includes(q)))}
+$('#iQr').addEventListener('click',e=>{const L=iRows(),b=e.currentTarget;
+ if(L.length>40&&!b.dataset.sure){b.dataset.sure=1;const o=b.innerHTML;b.textContent=`พิมพ์ ${L.length} ดวง (${Math.ceil(L.length/32)} แผ่น)? กดอีกครั้ง`;setTimeout(()=>{delete b.dataset.sure;b.innerHTML=o},4000);return}
+ delete b.dataset.sure;printLabels(L,'สติกเกอร์ QR อุปกรณ์ '+L.length+' ดวง')});
+
+/* ป้าย QR หน้าห้อง */
+function printRoomPoster(r){if(typeof qrcode!=='function'){toast('โหลดตัวสร้าง QR ไม่สำเร็จ');return}
+ printWin('ป้าย QR '+r.name,`<div class="pg"><div class="co">บริษัท ธนารักษ์พัฒนาสินทรัพย์ จำกัด</div><h1>${esc(r.name)}</h1>${r.loc?`<div class="loc">${esc(r.loc)}</div>`:''}<div class="q">${qrSvg(qrLink('room',r.id))}</div><p class="cta">สแกนเพื่อดูตารางการใช้ห้อง และจองห้อง</p><p class="ft">ระบบยืม-คืนอุปกรณ์ และจองห้องปฏิบัติงาน · ส่วนบริหารคลังสินค้า</p></div>`,
+ `@page{size:A4;margin:16mm}.pg{text-align:center;padding-top:6mm}.co{font-size:14pt;color:#444}h1{font-size:40pt;margin:6mm 0 2mm;line-height:1.1}.loc{font-size:16pt;color:#444}.q{width:120mm;height:120mm;margin:12mm auto 8mm}.cta{font-size:22pt;font-weight:700;margin:0}.ft{font-size:11pt;color:#666;margin-top:14mm;border-top:.3mm solid #ccc;padding-top:4mm}`)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rm-qr]');if(b){const r=rooms().find(x=>x.id===b.dataset.rmQr);if(r)printRoomPoster(r)}
+ const q=e.target.closest('[data-iqr]');if(q&&IM[q.dataset.iqr])openItemCard(IM[q.dataset.iqr])});
+
+/* ลิงก์จาก QR: #item= #loan= #room= */
+let PEND=null;
+function takeDeepLink(){const m=location.hash.match(/^#(item|loan|room)=(.+)$/);if(!m)return false;PEND={k:m[1],v:decodeURIComponent(m[2])};history.replaceState(null,'',location.pathname+location.search+'#overview');return true}
+function runDeepLink(){if(!PEND||!S.items.length||(mode==='fb'&&!user))return;const p=PEND;PEND=null;
+ if(p.k==='item'){const it=itemByKey(p.v);if(it)openItemCard(it);else toast('ไม่พบอุปกรณ์เลขที่ '+p.v)}
+ else if(p.k==='loan'){const l=S.loans.find(x=>x.id===p.v);if(!l){toast('ไม่พบใบยืมนี้');return}if(!l.ret&&canBook()&&!isMgr()){RS={loan:l.id,got:new Set()};openReturn(l.id);markRet()}else openDoc(l.id)}
+ else if(p.k==='room'){RC.room=p.v;RC.sel=today();RC.y=+today().slice(0,4);RC.m=+today().slice(5,7);location.hash='#rcal';setTimeout(renderRoomCal,30)}}
+
+/* Dashboard: สถานะห้อง */
+function renderRoomStat(){const box=$('#rmStat');if(!box)return;const n=nowS(),td=today();
+ box.innerHTML=rooms().map(r=>{const B=(S.bookings||[]).filter(b=>b.room===r.id&&!b.cancel&&!b.done).sort(bookSort);
+  const cur=B.find(b=>bS(b)<=n&&n<bE(b)),over=B.find(b=>bE(b)<=n),next=B.find(b=>bS(b)>n),todayL=B.filter(b=>b.d1<=td&&b.d2>=td);
+  const [cls,lab]=cur?['use','กำลังใช้งาน']:over?['over','รอบันทึกคืนห้อง']:['free','ว่าง'];
+  const seg=b=>{const s=b.d1<td?0:(+b.t1.slice(0,2)*60+ +b.t1.slice(3)),e=b.d2>td?1440:(+b.t2.slice(0,2)*60+ +b.t2.slice(3));return `<i class="st-${bst(b)}" style="left:${s/14.4}%;width:${Math.max(.8,(e-s)/14.4)}%"></i>`};
+  const nowP=(new Date().getHours()*60+new Date().getMinutes())/14.4;
+  const info=cur?`<b>${esc(cur.purpose)}</b><span>${esc(cur.name)} · ${esc(cur.dept)}</span><span>ถึง ${cur.d2===td?'':thD(cur.d2)+' '}${esc(cur.t2)} น. · <a href="#" data-rb-view="${esc(cur.id)}">${esc(cur.no)}</a></span>`
+   :over?`<b>${esc(over.purpose)}</b><span>${esc(over.name)} · หมดเวลา ${esc(bWhen(over))}</span><span><a href="#" data-rb-done="${esc(over.id)}">บันทึกคืนห้อง →</a></span>`
+   :`<b>พร้อมให้ใช้งาน</b><span>${todayL.length?`วันนี้มีการจอง ${todayL.length} รายการ`:'วันนี้ไม่มีการจอง'}</span>`;
+  return `<div class="rm-c rm-${cls}"><div class="rm-w"><div class="rm-h"><div><span class="rm-n">${esc(r.name)}</span>${r.loc?`<small class="muted">${esc(r.loc)}</small>`:''}</div><span class="rm-s"><i></i>${lab}</span></div>
+   <div class="rm-i">${info}</div>
+   <div class="tl-bar sm" aria-hidden="true">${todayL.map(seg).join('')}<b class="tl-now" style="left:${nowP}%"></b></div><div class="tl-t sm" aria-hidden="true"><span style="left:0">00</span><span style="left:25%">06</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>
+   <div class="rm-nx">${next?`ถัดไป: <b>${esc(bWhen(next))}</b> · ${esc(next.dept||next.name)}`:'<span class="muted">ยังไม่มีการจองถัดไป</span>'}${canBook()?` <a href="#rbook" class="rm-bk rb-new">+ จองห้อง</a>`:''}</div></div></div>`}).join('')}
 
 /* ---------- delegated clicks ---------- */
 document.addEventListener('click',e=>{
