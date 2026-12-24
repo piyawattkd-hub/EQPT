@@ -654,3 +654,18 @@ body.rq #nav{justify-content:flex-start}
 .rm-chk{display:inline-block;font-size:13px;color:light-dark(#0369a1,#7dd3fc);margin-bottom:4px}
 @media(max-width:700px){.ovrq-it{grid-template-columns:minmax(0,1fr) auto}.ovrq-it>span{grid-column:1}.rv-g{grid-template-columns:1fr}}
 .rl-c.r-req .rl-h i{background:#8b5cf6}
+/* nav v2: 8 tabs fit on one row, no overlap */
+#nav>a,#nav>.ng>.ng-b{white-space:nowrap;font-size:15px;font-weight:600;letter-spacing:.1px;line-height:1.25}
+#nav>a .cnt,#nav .ng-b .cnt{flex:none}
+@media(min-width:1000px){
+ #nav{gap:4px}
+ #nav>a,#nav>.ng{flex:1 1 auto;min-width:max-content}
+ #nav>a,#nav>.ng>.ng-b{padding:11px 12px;gap:7px}
+ #nav>a svg,#nav .ng-b>svg:first-child{width:17px;height:17px;flex:none}
+ #nav .ng-b .chev{width:12px;height:12px;margin-left:-1px}
+}
+@media(min-width:1000px) and (max-width:1199.98px){
+ #nav{gap:2px}
+ #nav>a,#nav>.ng>.ng-b{font-size:14px;padding:10px 8px;gap:5px}
+ #nav>a svg,#nav .ng-b>svg:first-child{width:15px;height:15px}
+}
