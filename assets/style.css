@@ -627,8 +627,10 @@ body.ro .rm-bk{display:none}
 .it-f .pill{align-self:flex-start}
 
 /* ===== ผู้ขอใช้ / คำขอ ===== */
-body:not(.rq) .rq-only{display:none!important}
-body.rq .st-only{display:none!important}
+body:not(.rq) #nav>.rq-only,body:not(.rqv) .rq-only{display:none!important}
+body.rqv main .st-only,body.rqv section.v .st-only{display:none!important}
+body:not(.ad) .ad-only{display:none!important}
+body:not(.rq):not(.ad) .rqa-only{display:none!important}
 body.rq #nav>*:not(.rq-only){display:none!important}
 body.rq #nav{justify-content:flex-start}
 .p-pend{background:light-dark(#efe9ff,#1f1838);color:light-dark(#6d28d9,#c4b5fd)}

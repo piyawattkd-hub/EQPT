@@ -54,8 +54,9 @@ function isAdm(){return myRole()==='admin'}
 function isStaff(){const r=myRole();return r==='admin'||r==='staff'}
 const ROLE_TH={req:'ผู้ขอใช้',manager:'ผู้จัดการ',staff:'เจ้าหน้าที่ส่วนคลังสินค้า',admin:'ผู้ดูแลระบบ'};
 function isReq(){return myRole()==='req'}
+function reqUI(){return document.body.classList.contains('rqv')}
 function isMgr(){return myRole()==='manager'}
-function applyRole(){document.body.classList.toggle('ro',isMgr());document.body.classList.toggle('rq',isReq());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
+function applyRole(){document.body.classList.toggle('ro',isMgr());document.body.classList.toggle('rq',isReq());document.body.classList.toggle('ad',isAdm()&&!isReq());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
 function applyRoleNav(){if(typeof syncNav==='function')syncNav()}
 function syncLabel(){applyRole();
  const e=$('#sync');if(e){e.textContent=mode==='fb'?(user?myName():'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';e.title=mode==='fb'&&user?user.email:''}
@@ -326,11 +327,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&calT)closeCal()});
 addEventListener('resize',closeCal);
 
 /* ---------- views ---------- */
-const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design','users','rcal','rbook','rlist','myreq','reqs'];
+const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design','users','rcal','rbook','rlist','myreq','reqs','askloan'];
 function route(){
  if(typeof takeDeepLink==='function'&&takeDeepLink()){if(typeof runDeepLink==='function')setTimeout(runDeepLink,0)}
- let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&!isReq())v='rcal';if(isReq()&&!['myreq','borrow','rbook','rcal','items'].includes(v))v='myreq';if(v==='myreq'&&mode==='fb'&&!isReq())v='overview';if(v==='reqs'&&mode==='fb'&&!isStaff()&&!isMgr())v='overview';
- document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&!isReq()&&!isAdm())v='rcal';if(v==='askloan'&&!isReq()&&!isAdm())v='overview';if(isReq()&&!['myreq','borrow','askloan','rbook','rcal','items'].includes(v))v='myreq';if(v==='myreq'&&mode==='fb'&&!isReq()&&!isAdm())v='overview';if(v==='reqs'&&mode==='fb'&&!isStaff()&&!isMgr())v='overview';
+ document.body.classList.toggle('rqv',isReq()||(isAdm()&&['myreq','rbook','askloan'].includes(v)));const sv=v==='askloan'?'borrow':v;
+document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+sv));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(v==='users'?'design':v)));if(typeof syncNav==='function')syncNav();
  if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
 }
@@ -523,7 +525,7 @@ $('#fBorrow').addEventListener('submit',async e=>{
  if(bad)return err('ไม่พบอุปกรณ์ที่เลือกในทะเบียน กรุณาเลือกใหม่');
  if(!lines.length)return err('กรุณาเลือกอุปกรณ์อย่างน้อย 1 รายการ');
  for(const k in need)if(need[k]>avail(k))return err(avail(k)?`${item(k).name} (${item(k).asset}) ยืมได้เพียง ${avail(k)}`:`${item(k).name} (${item(k).asset}) ไม่พร้อมให้ยืม — ${itemState(item(k))}`);
- if(isReq())return submitReq('loan',{...f,lines},e);
+ if(reqUI())return submitReq('loan',{...f,lines},e);
  const y=be(f.date);
  if(mode==='fb'){const sb=e.submitter||$('#fBorrow button[type=submit]');sb.disabled=true;
   try{const {FS,db}=fb,id=uid(),at=new Date().toISOString();let l=null;
@@ -712,7 +714,7 @@ function renderRoomCal(){const g=$('#rcGrid');if(!g)return;rcRoomSel();
 function renderRcDay(){const box=$('#rcDay');if(!box)return;const d=RC.sel,L=dayBk(d),td=today();
  const seg=b=>{const s=b.d1<d?0:(+b.t1.slice(0,2)*60+ +b.t1.slice(3)),e=b.d2>d?1440:(+b.t2.slice(0,2)*60+ +b.t2.slice(3));return {l:s/1440*100,w:Math.max(.8,(e-s)/1440*100)}};
  const ticks=[0,3,6,9,12,15,18,21,24].map(t=>`<span style="left:${t/24*100}%">${pad(t)}</span>`).join('');
- box.innerHTML=`<div class="sec-h"><h2>${esc(thLong(d))}</h2>${canAsk()&&d>=td?`<a href="#rbook" class="btn r s rb-new" data-rb-date="${d}">${isReq()?'+ ขอใช้ห้องวันนี้':'+ จองวันนี้'}</a>`:''}</div>
+ box.innerHTML=`<div class="sec-h"><h2>${esc(thLong(d))}</h2>${canAsk()&&d>=td?`<a href="#rbook" class="btn r s rb-new" data-rb-date="${d}">${'+ ขอใช้ห้องวันนี้'}</a>`:''}</div>
  <div class="tl" aria-hidden="true"><div class="tl-bar">${L.map(b=>{const p=seg(b);return `<i class="st-${bst(b)}" style="left:${p.l}%;width:${p.w}%" title="${esc(b.t1+'–'+b.t2+' '+(b.dept||''))}"></i>`}).join('')}${d===td?`<b class="tl-now" style="left:${(new Date().getHours()*60+new Date().getMinutes())/1440*100}%"></b>`:''}</div><div class="tl-t">${ticks}</div></div>`+
  (L.length?`<div class="rc-list">${L.map(b=>`<div class="rc-it"><div class="rc-tm mono">${b.d1===d?esc(b.t1):'…'}–${b.d2===d?esc(b.t2):'…'}</div><div class="rc-bd">${priv(b)?`<b>${bst(b)==='pend'?'มีคำขอรออนุมัติ':'ไม่ว่าง'}</b><span class="muted">${esc(roomOf(b.room).name)}</span>`:`<b>${esc(b.purpose)}</b><span class="muted">${esc(b.name)} · ${esc(b.dept)} · ${esc(roomOf(b.room).name)} · ${esc(b.type)} · ${esc(b.ppl)} คน</span>`}${b.loanNo&&S.loans.some(x=>x.id===b.loan)?`<span class="muted">ยืมอุปกรณ์: ใบยืม <a href="#" data-view="${esc(b.loan)}">${esc(b.loanNo)}</a></span>`:''}</div><div class="rc-st">${bpill(b)}${b._pend||priv(b)?'':`<a href="#" class="btn g s" data-rb-view="${esc(b.id)}">ใบจอง</a>`}${bkActs(b)}</div></div>`).join('')}</div>`:`<p class="muted" style="margin:6px 0 0">ไม่มีการจองในวันนี้${RC.room?' ของ'+esc(roomOf(RC.room).name):''}</p>`)}
 $('#rcPrev').addEventListener('click',()=>{RC.m--;if(RC.m<1){RC.m=12;RC.y--}renderRoomCal()});
@@ -764,7 +766,7 @@ $('#fRoom').addEventListener('submit',async e=>{
  document.querySelectorAll('#bkLines tr').forEach(tr=>{const raw=tr.querySelector('.bi').value;if(!raw)return;if(!IM[raw]){bad=raw;return}const q=Math.max(1,parseInt(tr.querySelector('.bq').value)||1);lines.push({item:raw,qty:q,note:'',cond:''});need[raw]=(need[raw]||0)+q});
  if(bad)return err('ไม่พบอุปกรณ์ที่เลือกในทะเบียน กรุณาเลือกใหม่');
  for(const k in need)if(need[k]>avail(k))return err(avail(k)?`${item(k).name} (${item(k).asset}) ยืมได้เพียง ${avail(k)}`:`${item(k).name} (${item(k).asset}) ไม่พร้อมให้ยืม — ${itemState(item(k))}`);
- if(isReq())return submitReq('room',{...f,lines},e);
+ if(reqUI())return submitReq('room',{...f,lines},e);
  const y=be(f.d1),at=new Date().toISOString();
  const mkLoan=(lid,lno,bid,bno)=>({id:lid,no:lno,date:f.d1,due:f.d2,name:f.name,dept:f.dept,pos:f.pos,tel:f.tel,purpose:`ใช้ใน${rm.name} (ใบจอง ${bno}) — ${f.purpose}`,staff:f.staff,staffBy:f.staffBy,wo:f.wo,lines,ret:null,booking:bid});
  if(mode==='fb'){const sb=e.submitter||$('#fRoom button[type=submit]');sb.disabled=true;
@@ -891,7 +893,7 @@ function renderRoomsAll(){try{renderRoomForm();renderRoomCal();renderRoomList();
 resetRoom();setInterval(()=>{if(/^#(rcal|rlist|overview)?$/.test(location.hash))renderRoomsAll()},60000);
 
 /* ---------- คำขอจากผู้ขอใช้ (ยืมอุปกรณ์ / ใช้ห้อง) + อนุมัติโดยเจ้าหน้าที่ ---------- */
-const canAsk=()=>isReq();
+const canAsk=()=>isReq()||isAdm();
 const rqNo=r=>'#'+String(r.id).slice(-5).toUpperCase();
 const RQS={pending:['รออนุมัติ','p-pend'],approved:['อนุมัติแล้ว','p-done'],rejected:['ไม่อนุมัติ','p-late'],cancelled:['ยกเลิกแล้ว','p-cx']};
 const rqPill=r=>{const s=RQS[r.status]||['-',''];return `<span class="pill ${s[1]}">${s[0]}</span>`};
