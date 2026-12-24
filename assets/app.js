@@ -329,7 +329,7 @@ addEventListener('resize',closeCal);
 const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design','users','rcal','rbook','rlist','myreq','reqs'];
 function route(){
  if(typeof takeDeepLink==='function'&&takeDeepLink()){if(typeof runDeepLink==='function')setTimeout(runDeepLink,0)}
- let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&mode==='fb'&&!isStaff()&&!isReq())v='rcal';if(isReq()&&!['myreq','borrow','rbook','rcal','items'].includes(v))v='myreq';if(v==='myreq'&&mode==='fb'&&!isReq())v='overview';if(v==='reqs'&&mode==='fb'&&!isStaff()&&!isMgr())v='overview';
+ let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&!isReq())v='rcal';if(isReq()&&!['myreq','borrow','rbook','rcal','items'].includes(v))v='myreq';if(v==='myreq'&&mode==='fb'&&!isReq())v='overview';if(v==='reqs'&&mode==='fb'&&!isStaff()&&!isMgr())v='overview';
  document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(v==='users'?'design':v)));if(typeof syncNav==='function')syncNav();
  if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
@@ -803,7 +803,7 @@ $('#rbCsv').addEventListener('click',()=>csvOut('ทะเบียนการ�
 function renderOvRoom(){const box=$('#ovRoom');if(!box)return;const n=nowS();
  const L=(S.bookings||[]).filter(b=>!b.cancel&&!b.done&&bE(b)>n.slice(0,10)+'T00:00'||(!b.cancel&&!b.done&&bst(b)==='over')).sort(bookSort).slice(0,6);
  box.innerHTML=L.length?'<table class="stack"><thead><tr><th>เลขที่</th><th>ห้อง / วันเวลา</th><th>ผู้ขอใช้</th><th>วัตถุประสงค์</th><th>สถานะ</th></tr></thead><tbody>'+L.map(b=>`<tr><td data-l="เลขที่" class="mono"><a href="#" data-rb-view="${esc(b.id)}">${esc(b.no)}</a></td><td data-l="ห้อง / วันเวลา">${esc(roomOf(b.room).name)}<div class="muted" style="font-size:13px">${esc(bWhen(b))}</div></td><td data-l="ผู้ขอใช้">${esc(b.name)}<div class="muted" style="font-size:13px">${esc(b.dept)}</div></td><td data-l="วัตถุประสงค์">${esc(b.purpose)}</td><td data-l="สถานะ">${bpill(b)}</td></tr>`).join('')+'</tbody></table>'
-  :`<div class="empty-st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>ยังไม่มีการจองห้อง</b><span>${canBook()?'<a href="#rbook">จองห้อง Workshop →</a>':'ห้องว่างทุกช่วงเวลา'}</span></div>`}
+  :`<div class="empty-st"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>ยังไม่มีการจองห้อง</b><span>${isReq()?'<a href="#rbook">ขอใช้ห้อง Workshop →</a>':'ห้องว่างทุกช่วงเวลา'}</span></div>`}
 
 /* รายงาน */
 let rpBk=[];
@@ -891,7 +891,7 @@ function renderRoomsAll(){try{renderRoomForm();renderRoomCal();renderRoomList();
 resetRoom();setInterval(()=>{if(/^#(rcal|rlist|overview)?$/.test(location.hash))renderRoomsAll()},60000);
 
 /* ---------- คำขอจากผู้ขอใช้ (ยืมอุปกรณ์ / ใช้ห้อง) + อนุมัติโดยเจ้าหน้าที่ ---------- */
-const canAsk=()=>isStaff()||isReq();
+const canAsk=()=>isReq();
 const rqNo=r=>'#'+String(r.id).slice(-5).toUpperCase();
 const RQS={pending:['รออนุมัติ','p-pend'],approved:['อนุมัติแล้ว','p-done'],rejected:['ไม่อนุมัติ','p-late'],cancelled:['ยกเลิกแล้ว','p-cx']};
 const rqPill=r=>{const s=RQS[r.status]||['-',''];return `<span class="pill ${s[1]}">${s[0]}</span>`};
@@ -933,8 +933,9 @@ function rqvRows(){const q=($('#rqq').value||'').trim().toLowerCase(),st=$('#rqs
 function renderUReqs(){const tb=$('#rqvList');if(!tb)return;const L=rqvRows();$('#rqvCount').textContent=L.length+' รายการ';
  tb.innerHTML=L.length?L.map(r=>`<tr><td data-l="คำขอ" class="mono">${rqNo(r)}<div class="muted" style="font-size:12.5px">${esc(thDT(r.at))}</div></td><td data-l="ประเภท">${rqKind(r)}${r.kind==='room'?`<div class="muted" style="font-size:13px">${esc(roomOf(r.room).name)}</div>`:''}</td><td data-l="ผู้ขอ">${esc(r.name)}<div class="muted" style="font-size:13px">${esc(r.dept)}</div></td><td data-l="วันเวลา">${esc(rqWhen(r))}</td><td data-l="รายละเอียด">${esc(r.purpose)}${(r.lines||[]).length?`<div class="muted" style="font-size:13px">${esc(rqItems(r))}</div>`:''}</td><td data-l="สถานะ">${rqPill(r)}${r.decision&&r.decision.staff?`<div class="muted" style="font-size:12.5px">${esc(r.decision.staff)}</div>`:''}</td><td>${r.status==='pending'&&isStaff()?`<button class="btn r s" data-rv="${esc(r.id)}">พิจารณา</button>`:`<button class="btn g s" data-rv="${esc(r.id)}">ดู</button>`}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">ไม่มีคำขอ</td></tr>'}
 ['#rqq','#rqs','#rqk'].forEach(s=>$(s).addEventListener(s==='#rqq'?'input':'change',renderUReqs));
+document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href="#reqs"]');if(!a)return;$('#rqk').value=a.dataset.rqk||'';$('#rqs').value='pending';renderUReqs()});
 function renderOvReq(){const box=$('#ovReq');if(!box)return;const P=(S.reqs||[]).filter(r=>r.status==='pending');const show=isStaff()&&P.length>0;box.hidden=!show;
- const c=$('#rqCnt2');if(c)c.textContent=isStaff()&&P.length?P.length:'';
+ const c=$('#rqCnt2');if(c)c.textContent=isStaff()&&P.length?P.length:'';const c3=$('#rqCnt3');if(c3){const n3=P.filter(r=>r.kind==='room').length;c3.textContent=isStaff()&&n3?n3:''}
  if(!show)return;box.innerHTML=`<div class="sec-h"><h2>คำขอรออนุมัติ <span class="cnt" style="position:static">${P.length}</span></h2><a href="#reqs" class="muted">ดูทั้งหมด →</a></div>`+P.slice(0,5).map(r=>`<div class="ovrq-it"><span class="mono muted">${rqNo(r)}</span><b>${rqKind(r)}</b><span>${esc(r.name)} · ${esc(r.dept)}</span><span class="muted">${esc(rqWhen(r))}</span><button class="btn r s" data-rv="${esc(r.id)}">พิจารณา</button></div>`).join('')}
 
 /* พิจารณาคำขอ */
