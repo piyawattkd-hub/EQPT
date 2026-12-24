@@ -328,12 +328,14 @@ addEventListener('resize',closeCal);
 
 /* ---------- views ---------- */
 const VIEWS=['overview','borrow','return','records','report','items','damaged','settings','design','users','rcal','rbook','rlist','myreq','reqs','askloan'];
+let ROUTEPREV='';
 function route(){
  if(typeof takeDeepLink==='function'&&takeDeepLink()){if(typeof runDeepLink==='function')setTimeout(runDeepLink,0)}
  let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&!isReq()&&!isAdm())v='rcal';if(v==='askloan'&&!isReq()&&!isAdm())v='overview';if(isReq()&&!['myreq','borrow','askloan','rbook','rcal','items'].includes(v))v='myreq';if(v==='myreq'&&mode==='fb'&&!isReq()&&!isAdm())v='overview';if(v==='reqs'&&mode==='fb'&&!isStaff()&&!isMgr())v='overview';
- document.body.classList.toggle('rqv',isReq()||(isAdm()&&['myreq','rbook','askloan'].includes(v)));const sv=v==='askloan'?'borrow':v;
+ let rqLoan=false;if(v==='borrow'&&!isReq()){v='reqs';rqLoan=true}
+document.body.classList.toggle('rqv',isReq()||(isAdm()&&['myreq','rbook','askloan'].includes(v)));const sv=v==='askloan'?'borrow':v;
 document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+sv));
- document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(v==='users'?'design':v)));if(typeof syncNav==='function')syncNav();
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',rqLoan?a.hash==='#borrow':a.hash==='#'+(v==='users'?'design':v)));if(v==='reqs'&&typeof renderUReqs==='function'&&$('#rqk')){const k=rqLoan?'loan':'';if(rqLoan||ROUTEPREV==='borrow'){$('#rqk').value=k;$('#rqs').value='pending';renderUReqs()}}ROUTEPREV=rqLoan?'borrow':v;if(typeof syncNav==='function')syncNav();
  if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
 }
 addEventListener('hashchange',route);
@@ -937,7 +939,7 @@ function renderUReqs(){const tb=$('#rqvList');if(!tb)return;const L=rqvRows();$(
 ['#rqq','#rqs','#rqk'].forEach(s=>$(s).addEventListener(s==='#rqq'?'input':'change',renderUReqs));
 document.addEventListener('click',e=>{const a=e.target.closest('#nav a[href="#reqs"]');if(!a)return;$('#rqk').value=a.dataset.rqk||'';$('#rqs').value='pending';renderUReqs()});
 function renderOvReq(){const box=$('#ovReq');if(!box)return;const P=(S.reqs||[]).filter(r=>r.status==='pending');const show=isStaff()&&P.length>0;box.hidden=!show;
- const c=$('#rqCnt2');if(c)c.textContent=isStaff()&&P.length?P.length:'';const c3=$('#rqCnt3');if(c3){const n3=P.filter(r=>r.kind==='room').length;c3.textContent=isStaff()&&n3?n3:''}
+ const c=$('#rqCnt2');if(c)c.textContent=isStaff()&&P.length?P.length:'';const c4=$('#rqCnt4');if(c4){const n4=P.filter(r=>r.kind==='loan').length;c4.textContent=isStaff()&&n4?n4:''}const c3=$('#rqCnt3');if(c3){const n3=P.filter(r=>r.kind==='room').length;c3.textContent=isStaff()&&n3?n3:''}
  if(!show)return;box.innerHTML=`<div class="sec-h"><h2>คำขอรออนุมัติ <span class="cnt" style="position:static">${P.length}</span></h2><a href="#reqs" class="muted">ดูทั้งหมด →</a></div>`+P.slice(0,5).map(r=>`<div class="ovrq-it"><span class="mono muted">${rqNo(r)}</span><b>${rqKind(r)}</b><span>${esc(r.name)} · ${esc(r.dept)}</span><span class="muted">${esc(rqWhen(r))}</span><button class="btn r s" data-rv="${esc(r.id)}">พิจารณา</button></div>`).join('')}
 
 /* พิจารณาคำขอ */
@@ -946,8 +948,8 @@ function openRv(id){const r=(S.reqs||[]).find(x=>x.id===id);if(!r)return;RV=r;AV
  const lines=(r.lines||[]).map((x,i)=>{const it=item(x.item),a=avail(x.item);return `<tr><td>${pend?`<input type="checkbox" class="rv-on" data-i="${i}" checked aria-label="อนุมัติรายการนี้">`:''}</td><td>${esc(it.name)}<div class="muted mono" style="font-size:12.5px">${esc(it.asset)}</div></td><td>${pend?`<input type="number" class="rv-q" data-i="${i}" min="1" value="${esc(x.qty)}" style="width:70px">`:esc(x.qty)} ${esc(uL(it))}</td><td>${a>=x.qty?`<span class="pill p-done">ว่าง ${a}</span>`:`<span class="pill p-late">${a?'ว่างเพียง '+a:esc(itemState(it))}</span>`}</td></tr>`}).join('');
  let roomTxt='';if(r.kind==='room'){const X=clash(r.room,bS(r),bE(r));roomTxt=`<div class="rconf ${X.length?'bad':'ok'}" style="margin:8px 0">${X.length?'<b>ช่วงเวลาชน</b> — '+X.map(b=>esc(b.no+' '+bWhen(b))).join(', '):'<b>ห้องว่าง</b> ตามช่วงเวลาที่ขอ'}</div>`}
  AVX='';
- $('#rvTitle').textContent=`${rqKind(r)} ${rqNo(r)}`;
- $('#rvBody').innerHTML=`<div class="rv-g">
+ $('#rvTitle').textContent=`${rqKind(r)} ${rqNo(r)}`;const draftBtn=r.kind==='loan'?`<button class="btn g s" type="button" id="rvDraft">ดูใบยืม${r.status==='pending'?' (ร่าง)':''}</button>`:'';
+ $('#rvBody').innerHTML=`${draftBtn?`<div class="rv-top">${draftBtn}<span class="muted">ข้อมูลที่ผู้ขอกรอกในรูปแบบใบยืมอุปกรณ์</span></div>`:''}<div class="rv-g">
   <div><span class="muted">ผู้ขอ</span>${esc(r.name)}${r.pos?' · '+esc(r.pos):''}</div><div><span class="muted">หน่วยงาน</span>${esc(r.dept)}</div>
   <div><span class="muted">เบอร์ติดต่อ</span>${esc(r.tel||'-')}</div><div><span class="muted">ส่งโดยบัญชี</span>${esc(r.byName||'')} <small class="muted">${esc(r.by)}</small></div>
   ${r.kind==='room'?`<div><span class="muted">ห้อง</span>${esc(roomOf(r.room).name)}</div><div><span class="muted">วันเวลา</span>${esc(bWhen(r))}</div><div><span class="muted">ประเภทงาน / ผู้เข้าใช้</span>${esc(r.type)} · ${esc(r.ppl)} คน</div><div><span class="muted">ระบบที่ต้องใช้</span>${esc((r.needs||[]).join(', ')||'-')}</div>`
@@ -964,6 +966,10 @@ $('#rvClose').addEventListener('click',rvClose);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(b){e.preventDefault();openRv(b.dataset.rv)}});
 $('#rvdlg').addEventListener('click',async e=>{const r=RV;if(!r)return;const err=t=>{const x=$('#rvErr');if(x)x.textContent=t};
  if(e.target.closest('[data-view],[data-rb-view]')){rvClose();return}
+ if(e.target.id==='rvDraft'){if(r.status==='approved'&&r.loan&&S.loans.some(l=>l.id===r.loan)){openDoc(r.loan);return}
+  const sel=(r.lines||[]).map((x,i)=>{const on=document.querySelector(`.rv-on[data-i="${i}"]`),q=document.querySelector(`.rv-q[data-i="${i}"]`);return on&&!on.checked?null:{...x,qty:Math.max(1,parseInt(q&&q.value)||x.qty)}}).filter(Boolean);
+  const d={_draft:1,no:'รออนุมัติ/'+be(r.date),date:r.date,due:($('#rv_due')||{}).value||r.due,name:r.name,dept:r.dept,pos:r.pos,tel:r.tel,purpose:r.purpose,wo:r.wo,lines:sel,staff:r.status==='pending'?myName():(r.decision&&r.decision.staff)||''};
+  curDoc=d;$('#dTitle').textContent='ใบยืมอุปกรณ์ (ร่าง) — คำขอ '+rqNo(r);$('#paper').innerHTML=paperHTML(d);try{$('#dlg').showModal()}catch(er){$('#dlg').setAttribute('open','')}return}
  if(e.target.id==='rvNo'){const why=$('#rv_why').value.trim();if(!why)return err('กรุณาระบุเหตุผลที่ไม่อนุมัติ');e.target.disabled=true;
   const dec={at:new Date().toISOString(),by:me()||'demo',staff:myName(),reason:why};
   if(mode==='fb'){try{const {FS,db}=fb;await FS.updateDoc(FS.doc(db,'reqs',r.id),{status:'rejected',decision:dec,updatedAt:dec.at,updatedBy:me()});r.status='rejected';r.decision=dec;audit('ไม่อนุมัติ'+rqKind(r)+' '+rqNo(r)+' ของ '+r.name,['reqs/'+r.id]);mail('reqresult',{id:r.id}).catch(()=>{});rvClose();render();toast('บันทึก "ไม่อนุมัติ" แล้ว · แจ้งผู้ขอทางอีเมล')}catch(er){err('บันทึกไม่สำเร็จ: '+(er.code||er.message));e.target.disabled=false}}
@@ -1087,13 +1093,13 @@ function openItemCard(it){const st=itemState(it),L=openLoansOf(it.id),H=S.loans.
   <div><span class="muted">สถานะ</span><span class="pill ${SP[st]||'p-dmg'}">${esc(st)}</span></div></div></div>
   ${L.length&&isReq()?`<div class="it-sec"><h3>กำลังถูกยืม</h3><p style="margin:0">คาดว่าจะคืนภายใน ${thD(L.map(l=>l.due).sort()[0])}</p></div>`:''}${L.length&&!isReq()?`<div class="it-sec"><h3>กำลังถูกยืม</h3>${L.map(l=>`<div class="it-ln"><a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a> ${esc(l.name)} · ${esc(l.dept)} · กำหนดคืน ${thD(l.due)} ${pill(l)}</div>`).join('')}</div>`:''}
   ${isReq()?'':`<div class="it-sec"><h3>ประวัติการยืมล่าสุด</h3>${H.length?H.map(l=>`<div class="it-ln"><a href="#" data-view="${esc(l.id)}" class="mono">${esc(l.no)}</a> ${thD(l.date)} · ${esc(l.name)} · ${esc(l.dept)} ${pill(l)}</div>`).join(''):'<p class="muted" style="margin:0">ยังไม่เคยถูกยืม</p>'}</div>`}
-  <div class="actions">${canBook()&&!isMgr()?(avail(it.id)>0?`<button class="btn r" type="button" data-it-borrow="${esc(it.id)}">ยืมชิ้นนี้</button>`:'')+(L.length?`<button class="btn r" type="button" data-it-ret="${esc(L[0].id)}" data-it-id="${esc(it.id)}">รับคืนชิ้นนี้</button>`:''):''}<button class="btn g" type="button" data-it-qr="${esc(it.id)}">พิมพ์ QR</button></div>`;
+  <div class="actions">${canAsk()&&avail(it.id)>0?`<button class="btn r" type="button" data-it-borrow="${esc(it.id)}">ขอยืมชิ้นนี้</button>`:''}${canBook()&&!isMgr()?(L.length?`<button class="btn r" type="button" data-it-ret="${esc(L[0].id)}" data-it-id="${esc(it.id)}">รับคืนชิ้นนี้</button>`:''):''}<button class="btn g" type="button" data-it-qr="${esc(it.id)}">พิมพ์ QR</button></div>`;
  try{$('#itdlg').showModal()}catch(e){$('#itdlg').setAttribute('open','')}}
 const itClose=()=>{try{$('#itdlg').close()}catch(e){$('#itdlg').removeAttribute('open')}};
 $('#itClose').addEventListener('click',itClose);
 $('#itdlg').addEventListener('click',e=>{const t=e.target;
  if(t.closest('[data-view]')){itClose();return}
- const b=t.closest('[data-it-borrow]');if(b){itClose();location.hash='#borrow';setTimeout(()=>{const r=addToLines('#bLines',IM[b.dataset.itBorrow]);toast(r.msg)},50);return}
+ const b=t.closest('[data-it-borrow]');if(b){itClose();location.hash=isReq()?'#borrow':'#askloan';setTimeout(()=>{const r=addToLines('#bLines',IM[b.dataset.itBorrow]);toast(r.msg)},50);return}
  const r=t.closest('[data-it-ret]');if(r){itClose();RS={loan:r.dataset.itRet,got:new Set([r.dataset.itId])};openReturn(r.dataset.itRet);markRet();return}
  const q=t.closest('[data-it-qr]');if(q)printLabels([IM[q.dataset.itQr]],'QR '+IM[q.dataset.itQr].asset)});
 
