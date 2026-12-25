@@ -56,7 +56,7 @@ const ROLE_TH={req:'ผู้ขอใช้',manager:'ผู้จัดกา�
 function isReq(){return myRole()==='req'}
 function reqUI(){return document.body.classList.contains('rqv')}
 function isMgr(){return myRole()==='manager'}
-function applyRole(){document.body.classList.toggle('ro',isMgr());document.body.classList.toggle('rq',isReq());document.body.classList.toggle('ad',isAdm()&&!isReq());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
+function applyRole(){document.body.classList.toggle('ro',isMgr());document.body.classList.toggle('rq',isReq());document.body.classList.toggle('ad',isStaff());if(isMgr()&&['#borrow','#return'].includes(location.hash))location.hash='overview';const st=isStaff();const ia=$('#iAdd');if(ia)ia.hidden=!st;const a=isAdm(),l=document.querySelector('#nav a[href="#design"]');if(l)l.hidden=!a;const ls=document.querySelector('#nav a[href="#settings"]');if(ls)ls.hidden=!st;if(!st&&location.hash==='#settings')location.hash='overview';const p=$('#fbPanel');if(p)p.hidden=!a;if(!a&&location.hash==='#design')location.hash='overview'}
 function applyRoleNav(){if(typeof syncNav==='function')syncNav()}
 function syncLabel(){applyRole();
  const e=$('#sync');if(e){e.textContent=mode==='fb'?(user?myName():'ยังไม่ได้เข้าสู่ระบบ'):'โหมดสาธิต — ข้อมูลเก็บในเบราว์เซอร์นี้';e.title=mode==='fb'&&user?user.email:''}
@@ -331,9 +331,9 @@ const VIEWS=['overview','borrow','return','records','report','items','damaged','
 let ROUTEPREV='';
 function route(){
  if(typeof takeDeepLink==='function'&&takeDeepLink()){if(typeof runDeepLink==='function')setTimeout(runDeepLink,0)}
- let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&!isReq()&&!isAdm())v='rcal';if(v==='askloan'&&!isReq()&&!isAdm())v='overview';if(isReq()&&!['myreq','borrow','askloan','rbook','rcal','items'].includes(v))v='myreq';if(v==='myreq'&&mode==='fb'&&!isReq()&&!isAdm())v='overview';if(v==='reqs'&&mode==='fb'&&!isStaff()&&!isMgr())v='overview';
+ let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';if((v==='design'||v==='users')&&!isAdm())v='overview';if(v==='settings'&&!isStaff())v='overview';if((v==='borrow'||v==='return')&&isMgr())v='overview';if(v==='rbook'&&!isReq()&&!isStaff())v='rcal';if(v==='askloan'&&!isReq()&&!isStaff())v='overview';if(isReq()&&!['myreq','borrow','askloan','rbook','rcal','items'].includes(v))v='myreq';if(v==='myreq'&&mode==='fb'&&!isReq()&&!isStaff())v='overview';if(v==='reqs'&&mode==='fb'&&!isStaff()&&!isMgr())v='overview';
  let rqLoan=false;if(v==='borrow'&&!isReq()){v='reqs';rqLoan=true}
-document.body.classList.toggle('rqv',isReq()||(isAdm()&&['myreq','rbook','askloan'].includes(v)));const sv=v==='askloan'?'borrow':v;
+document.body.classList.toggle('rqv',isReq()||(isStaff()&&['myreq','rbook','askloan'].includes(v)));const sv=v==='askloan'?'borrow':v;
 document.querySelectorAll('section.v').forEach(s=>s.classList.toggle('on',s.id==='v-'+sv));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',rqLoan?a.hash==='#borrow':a.hash==='#'+(v==='users'?'design':v)));if(v==='reqs'&&typeof renderUReqs==='function'&&$('#rqk')){const k=rqLoan?'loan':'';if(rqLoan||ROUTEPREV==='borrow'){$('#rqk').value=k;$('#rqs').value='pending';renderUReqs()}}ROUTEPREV=rqLoan?'borrow':v;if(typeof syncNav==='function')syncNav();
  if(v==='design'&&!mqLoaded&&typeof loadQuota==='function'&&mode==='fb'&&CFG.mailUrl)loadQuota();
@@ -895,7 +895,7 @@ function renderRoomsAll(){try{renderRoomForm();renderRoomCal();renderRoomList();
 resetRoom();setInterval(()=>{if(/^#(rcal|rlist|overview)?$/.test(location.hash))renderRoomsAll()},60000);
 
 /* ---------- คำขอจากผู้ขอใช้ (ยืมอุปกรณ์ / ใช้ห้อง) + อนุมัติโดยเจ้าหน้าที่ ---------- */
-const canAsk=()=>isReq()||isAdm();
+const canAsk=()=>isReq()||isStaff();
 const rqNo=r=>'#'+String(r.id).slice(-5).toUpperCase();
 const RQS={pending:['รออนุมัติ','p-pend'],approved:['อนุมัติแล้ว','p-done'],rejected:['ไม่อนุมัติ','p-late'],cancelled:['ยกเลิกแล้ว','p-cx']};
 const rqPill=r=>{const s=RQS[r.status]||['-',''];return `<span class="pill ${s[1]}">${s[0]}</span>`};
